@@ -54,6 +54,23 @@ class DrillReport
         }, "drill-report-{$alert->id}-".$alert->issued_at?->timezone($tz)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * Any other report as CSV (BOM for Excel, every cell through the formula-injection guard).
+     *
+     * @param  iterable<array<mixed>>  $rows
+     */
+    public static function download(string $filename, iterable $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\u{FEFF}");
+            foreach ($rows as $cells) {
+                fputcsv($out, array_map([self::class, 'cell'], $cells));
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     /** Stops spreadsheet formula injection from user-entered text (names, departments, messages). */
     public static function cell(mixed $value): string
     {

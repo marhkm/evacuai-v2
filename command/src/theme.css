@@ -198,3 +198,22 @@ tr.drill-row td:first-child { box-shadow: inset 4px 0 var(--evac-info); }
 .signals .chip { font-size: 12px; }
 .chip.ai-match, .chip.place-match { background: var(--evac-safe-tint, #12392a); }
 .chip.ai-no_match, .chip.place-elsewhere { background: var(--evac-warning-tint, #3d3212); }
+
+/* Evac Reports: hand-drawn SVG charts, and a print layout for "Save as PDF" */
+.chart { margin: 0; display: grid; gap: 8px; }
+.chart svg { width: 100%; height: auto; }
+.chart svg[preserveAspectRatio] { height: 28px; border-radius: 6px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.chart-bars { display: grid; gap: 6px; }
+.chart-bars .bar-row { grid-template-columns: minmax(120px, 280px) 1fr 72px; }
+.chart-bars .bar-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.print-only { display: none; }
+@media print {
+  .topbar, .rail, .no-print, button { display: none !important; }
+  .shell { display: block; }
+  .screen { overflow: visible; height: auto; padding: 0; }
+  .print-only { display: block; }
+  .card { break-inside: avoid; border-color: #999; }
+  body { background: #fff; color: #000; }
+}

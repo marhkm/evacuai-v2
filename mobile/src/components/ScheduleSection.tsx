@@ -62,7 +62,7 @@ export function ScheduleSection({ token }: { token: string | null }) {
     <>
       <Heading>Class schedule</Heading>
       <Body muted>During an alert, the app uses your class room as your location. Fill in the template and upload it.</Body>
-      {classes?.length === 0 ? <Body>No schedule uploaded</Body> : null}
+      {classes?.length === 0 ? <Body muted>No schedule uploaded. You still get every alert. Without one, the app asks you to pick your room during an alert; with one, it can guess your room if you send an SOS.</Body> : null}
       {classes?.map((c, i) => (
         <Body key={i}>{`${c.subject} · ${c.room_code ?? c.room} · ${c.days} ${c.time_start}–${c.time_end}`}</Body>
       ))}

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CampusSnapshotController;
 use App\Http\Controllers\Api\ClientConfigController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\HazardReportController;
 use App\Http\Controllers\Api\MeController;
@@ -37,14 +38,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/devices', [DeviceController::class, 'destroy']);
 
     Route::get('/sos/current', [SosController::class, 'current']);
-    Route::post('/sos', [SosController::class, 'store'])->middleware('throttle:5,1,sos');
+    Route::post('/sos', [SosController::class, 'store'])->middleware('throttle:10,1,sos'); // room to send, cancel and resend
     Route::post('/sos/{sos}/messages', [SosController::class, 'message'])->middleware('throttle:30,1,sos-chat');
     Route::patch('/sos/{sos}/location', [SosController::class, 'location'])->middleware('throttle:30,1,sos-chat');
     Route::post('/sos/{sos}/cancel', [SosController::class, 'cancel']);
+    Route::post('/sos/{sos}/safe', [SosController::class, 'safe']);
     Route::get('/check-in', [SafetyController::class, 'status']);
     Route::post('/check-in', [SafetyController::class, 'checkIn'])->middleware('throttle:10,1,check-in');
     Route::post('/location', [SafetyController::class, 'location'])->middleware('throttle:30,1,location');
     Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:3,1,feedback');
+    Route::get('/evaluation', [EvaluationController::class, 'show']);
+    Route::put('/evaluation/{kind}', [EvaluationController::class, 'update'])->middleware('throttle:10,1,evaluation');
 
     Route::prefix('me')->group(function () {
         Route::get('/', [MeController::class, 'show']);
@@ -71,6 +75,11 @@ Route::prefix('officer')->middleware(['auth:sanctum', 'officer'])->group(functio
 
     Route::get('alerts', [Officer\AlertController::class, 'index']);
     Route::get('alerts/{alert}/report.csv', [Officer\AlertController::class, 'report']);
+    Route::get('alerts/{alert}/sos-incidents.csv', [Officer\AnalyticsController::class, 'incidents']);
+    Route::get('analytics', [Officer\AnalyticsController::class, 'show']);
+    Route::get('activity.csv', [Officer\AnalyticsController::class, 'activity']);
+    Route::get('evaluations', [EvaluationController::class, 'results']);
+    Route::get('evaluations.csv', [EvaluationController::class, 'csv']);
     Route::get('reports', [Officer\ReportController::class, 'index']);
     Route::get('reports/{report}/photo', [Officer\ReportController::class, 'photo']);
     Route::get('paths', [Officer\PathController::class, 'index']);

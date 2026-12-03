@@ -145,17 +145,21 @@ export default function SosScreen() {
           if (!reply.trim()) return;
           if (await run(() => api(`/api/sos/${sos.id}/messages`, { method: 'POST', token, body: { body: reply } }))) setReply('');
         }} />
-        {sos.status === 'pending' ? (
-          <Button label={sinceSent(sos) < MISTAKE_MS ? 'Cancel (sent by mistake)' : "Cancel SOS (I'm safe now)"} variant="secondary"
+        {/* Always a way out: "I'm safe now" closes the SOS even after an officer responds (they get a chat note). */}
+        {sos.status === 'pending' && sinceSent(sos) < MISTAKE_MS ? (
+          <Button label="Cancel (sent by mistake)" variant="secondary"
             onPress={() => run(() => api(`/api/sos/${sos.id}/cancel`, { method: 'POST', token }))} />
-        ) : null}
+        ) : (
+          <Button label="I'm safe now (close SOS)" variant="secondary"
+            onPress={() => run(() => api(`/api/sos/${sos.id}/safe`, { method: 'POST', token }))} />
+        )}
       </Screen>
     );
   }
 
   return (
     <Screen title="SOS">
-      {sos?.status === 'resolved' ? <Message kind="info" text="Your last SOS was resolved by a safety officer." /> : null}
+      {sos?.status === 'resolved' ? <Message kind="info" text="Your last SOS is closed. You can send a new one any time." /> : null}
       <Text style={styles.intro}>Hurt, trapped or in danger? Tap Send SOS. Safety officers see where you are and can chat with you.</Text>
       <Message text={error} />
       <Button label="Send SOS" variant="danger" busy={busy}

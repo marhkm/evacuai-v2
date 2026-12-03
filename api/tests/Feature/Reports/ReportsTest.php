@@ -126,3 +126,35 @@ it('purges IP addresses and location events after the retention period', functio
         ->and(DB::table('user_activity_logs')->count())->toBe(2)
         ->and(DB::table('location_events')->count())->toBe(1);
 });
+
+it('gives officers the evacuation summary, timeline, SOS incidents and trend for the Reports screen', function () {
+    $alert = drill();
+    $sos = SosAlert::sole();
+    $sos->addMessage($this->officer, 'Coming');
+
+    $r = $this->actingAs($this->officer)->getJson("/api/officer/analytics?alert={$alert->id}")->assertOk();
+    $r->assertJsonPath('summary.monitored', 4)->assertJsonPath('summary.safe', 2)->assertJsonPath('summary.sos', 1)->assertJsonPath('summary.unknown', 1)
+        ->assertJsonPath('timeline', [['minute' => 3, 'safe' => 1], ['minute' => 7, 'safe' => 2]])
+        ->assertJsonPath('incidents.0.user', 'Cy')->assertJsonPath('incidents.0.ack_seconds', 40)
+        ->assertJsonPath('history.0.check_in_rate', 75);
+    expect($r->json('incidents.0.responded_at'))->not->toBeNull();
+
+    $student = User::where('name', 'Ben')->first();
+    $this->actingAs($student)->getJson('/api/officer/analytics')->assertNotFound();
+});
+
+it('downloads the SOS incident report as CSV, guarded against formula injection', function () {
+    $alert = drill();
+    SosAlert::sole()->user->update(['name' => '=HYPERLINK("x")']);
+
+    $csv = $this->actingAs($this->officer)->get("/api/officer/alerts/{$alert->id}/sos-incidents.csv")->assertOk()->streamedContent();
+    expect($csv)->toContain('Requesting user')->toContain("'=HYPERLINK");
+});
+
+it('lets only admins download the activity log, without IP addresses', function () {
+    DB::table('user_activity_logs')->insert(['user_id' => $this->officer->id, 'activity_type' => 'sos_sent', 'ip_address' => '10.0.0.9', 'created_at' => now()]);
+
+    $this->actingAs($this->officer)->get('/api/officer/activity.csv')->assertNotFound();
+    $csv = $this->actingAs($this->admin)->get('/api/officer/activity.csv')->assertOk()->streamedContent();
+    expect($csv)->toContain('sos_sent')->not->toContain('10.0.0.9');
+});

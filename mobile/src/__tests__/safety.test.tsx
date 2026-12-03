@@ -104,6 +104,7 @@ beforeEach(() => {
       });
       if (path === '/api/sos/3/messages') sos = sosWith({ messages: [{ id: 1, body: body.body, mine: true, sender: 'Juan', created_at: '' }] });
       if (path === '/api/sos/3/cancel') sos = sosWith({ status: 'cancelled' });
+      if (path === '/api/sos/3/safe') sos = sosWith({ status: (sos as { status?: string } | null)?.status === 'acknowledged' ? 'resolved' : 'cancelled' });
       if (path === '/api/check-in') {
         const special = checkInReply?.(body);
         if (special) return { ok: false, status: special.status, json: async () => special.body, headers: { get: () => null } } as unknown as Response;
@@ -138,19 +139,26 @@ test('sends an SOS with a room picked a moment ago and chats live with the offic
   await act(async () => mockLive.sos!());
   expect(await screen.findByText('Officer Cruz is responding.')).toBeTruthy();
   expect(screen.getByText('Stay where you are, we are coming')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: "Cancel SOS (I'm safe now)" })).toBeNull();
+  expect(screen.getByRole('button', { name: "I'm safe now (close SOS)" })).toBeTruthy(); // never stuck once an officer responds
 
   await fireEvent.changeText(screen.getByLabelText('Message'), 'Thank you');
   await fireEvent.press(screen.getByRole('button', { name: 'Send message' }));
   expect(await screen.findByText('Thank you')).toBeTruthy();
 });
 
-test('a pending SOS can be cancelled', async () => {
+test('a pending SOS can be closed and a new one sent', async () => {
   sos = sosWith({});
   await renderRouter('./src/app', { initialUrl: '/sos' });
-  await fireEvent.press(await screen.findByRole('button', { name: "Cancel SOS (I'm safe now)" }));
+  await fireEvent.press(await screen.findByRole('button', { name: "I'm safe now (close SOS)" }));
   expect(await screen.findByRole('button', { name: 'Send SOS' })).toBeTruthy();
-  expect(posts.map(p => p.path)).toContain('/api/sos/3/cancel');
+  expect(posts.map(p => p.path)).toContain('/api/sos/3/safe');
+});
+
+test('an SOS an officer is handling can be closed too', async () => {
+  sos = sosWith({ status: 'acknowledged', responder: 'Officer Cruz' });
+  await renderRouter('./src/app', { initialUrl: '/sos' });
+  await fireEvent.press(await screen.findByRole('button', { name: "I'm safe now (close SOS)" }));
+  expect(await screen.findByRole('button', { name: 'Send SOS' })).toBeTruthy();
 });
 
 test('check-in is closed without an active alert', async () => {
@@ -347,7 +355,7 @@ describe('one-tap SOS', () => {
     sosFails = true;
     await renderRouter('./src/app', { initialUrl: '/' });
     await fireEvent.press(await screen.findByRole('button', { name: 'SOS' }));
-    expect(await screen.findByText("Couldn't send. Tap to retry")).toBeTruthy();
+    expect(await screen.findByText("Couldn't send. Server error. Tap SOS to retry.")).toBeTruthy();
   });
 
   test('adds a GPS fix after the SOS when there is no class or known place', async () => {
@@ -369,7 +377,7 @@ describe('one-tap SOS', () => {
   test('after 10 seconds only the normal cancel is offered', async () => {
     sos = sosWith({ created_at: new Date(Date.now() - 11_000).toISOString() });
     await renderRouter('./src/app', { initialUrl: '/sos' });
-    expect(await screen.findByRole('button', { name: "Cancel SOS (I'm safe now)" })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: "I'm safe now (close SOS)" })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancel (sent by mistake)' })).toBeNull();
   });
 });

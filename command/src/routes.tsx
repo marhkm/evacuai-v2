@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 
 import { RequireOfficer } from './auth';
 import { Alerts } from './screens/Alerts';
+import { Analytics } from './screens/Analytics';
 import { Feedback } from './screens/Feedback';
 import { LiveOps } from './screens/LiveOps';
 import { Paths } from './screens/Paths';
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
       { path: 'safety', element: <Safety /> },
       { path: 'replay', element: <Replay /> },
       { path: 'feedback', element: <Feedback /> },
+      { path: 'analytics', element: <Analytics /> },
     ],
   },
   { path: '*', element: <SignIn /> },

@@ -83,6 +83,7 @@ function ProfileForm({ user }: { user: User }) {
       <Message text={info} kind="info" />
 
       {TEST_BUILD ? <Button label="Record pressure trace (test builds)" variant="secondary" onPress={() => router.push('/pressure')} /> : null}
+      <Button label="Evaluate EvacuAI" variant="secondary" onPress={() => router.push('/evaluate')} />
       <Button label="Sign out" variant="secondary" onPress={async () => { await signOut(); router.replace('/login'); }} />
 
       <Heading>Delete account</Heading>

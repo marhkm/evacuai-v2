@@ -241,3 +241,28 @@ it('accepts a place the phone only estimated (floor change, GPS), for the studen
     $this->postJson('/api/sos', ['node_id' => 'DEMO/2/R201', 'location_source' => 'estimate'])->assertCreated()
         ->assertJsonPath('sos.location_source', 'estimate');
 });
+
+it('lets a person send a new SOS after cancelling, several times in a minute', function () {
+    Sanctum::actingAs($this->student);
+    foreach (range(1, 6) as $_) {
+        $id = $this->postJson('/api/sos', [])->assertCreated()->json('sos.id');
+        $this->postJson("/api/sos/{$id}/cancel")->assertOk();
+    }
+    expect(SosAlert::where('status', 'cancelled')->count())->toBe(6);
+});
+
+it('still sends an SOS when the phone remembers a place that no longer exists', function () {
+    Sanctum::actingAs($this->student);
+    $this->postJson('/api/sos', ['node_id' => 'GONE/1/X', 'room_id' => 'GONE-ROOM', 'location_source' => 'qr'])
+        ->assertCreated()->assertJsonPath('sos.place', null);
+});
+
+it('lets the sender close an SOS an officer is handling, then raise a new one', function () {
+    Sanctum::actingAs($this->student);
+    $id = $this->postJson('/api/sos', [])->json('sos.id');
+    SosAlert::find($id)->update(['status' => 'acknowledged', 'acknowledged_by' => $this->officer->id, 'acknowledged_at' => now()]);
+
+    $this->postJson("/api/sos/{$id}/safe")->assertOk()->assertJsonPath('sos.status', 'resolved')
+        ->assertJsonPath('sos.messages.0.body', "I'm safe now. Closing this SOS.");
+    $this->postJson('/api/sos', [])->assertCreated();
+});

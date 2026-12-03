@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 
+import { useSosAlarm } from './alarm';
 import { api } from './api';
 import { signOut, useMe } from './auth';
 import { useRealtime } from './realtime';
@@ -22,6 +23,7 @@ export const SCREENS = [
   { path: '/safety', label: 'Safety', key: 'y' },
   { path: '/replay', label: 'Replay', key: 'e' },
   { path: '/feedback', label: 'Feedback', key: 'f' },
+  { path: '/analytics', label: 'Evac Reports', key: 'n' },
 ];
 
 // Screens with a "new" badge, and the tab name the server stamps when the officer opens them.
@@ -82,6 +84,7 @@ export function Shell() {
   useMarkSeen(overview.data);
 
   const alert = overview.data?.active_alert;
+  const sound = useSosAlarm(overview.data?.stats.unowned_sos ?? 0);
 
   return (
     <div className="shell">
@@ -95,6 +98,9 @@ export function Shell() {
           </span>
         )}
         <span className="spacer" />
+        <button aria-pressed={sound.on} onClick={sound.toggle} title="Alarm while an SOS waits for an officer">
+          {sound.on ? '🔔 Sound on' : '🔕 Sound off'}
+        </button>
         <span>{me.data?.name}</span>
         <button onClick={async () => { await signOut(); client.clear(); navigate('/sign-in', { replace: true }); }}>Sign out</button>
       </header>

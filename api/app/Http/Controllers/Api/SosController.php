@@ -32,7 +32,10 @@ class SosController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate(self::PLACE_RULES + ['message' => ['nullable', 'string', 'max:500']]);
+        // A place the phone remembers but the campus no longer has (a deleted room, an old sticker) is dropped, never a
+        // reason to refuse the SOS: place() looks each id up and keeps only what exists.
+        $rules = array_map(fn ($r) => array_values(array_filter($r, fn ($x) => ! str_starts_with($x, 'exists:'))), self::PLACE_RULES);
+        $data = $request->validate($rules + ['message' => ['nullable', 'string', 'max:500']]);
         $user = $request->user();
 
         $open = SosAlert::where('user_id', $user->id)->whereIn('status', SosAlert::OPEN)->latest('id')->first();
@@ -116,7 +119,8 @@ class SosController extends Controller
     {
         $node = isset($data['node_id']) ? DB::table('evac_nodes')->where('id', $data['node_id'])->first() : null;
         $room = ! $node && isset($data['room_id']) ? DB::table('rooms')->where('id', $data['room_id'])->first() : null;
-        $estimate = ! $node && ! $room && isset($data['building_id']) && ($data['location_source'] ?? null) === 'estimate';
+        $estimate = ! $node && ! $room && isset($data['building_id']) && ($data['location_source'] ?? null) === 'estimate'
+            && DB::table('buildings')->where('id', $data['building_id'])->exists();
 
         return [
             'node_id' => $node?->id,
@@ -136,6 +140,23 @@ class SosController extends Controller
         $sos->update(['status' => 'cancelled']);
 
         return response()->json(['sos' => self::payload($sos, $request->user())]);
+    }
+
+    /**
+     * "I'm safe now": the sender closes their own SOS at any stage. Before an officer responds it is a cancel; after,
+     * the officer gets a chat note and the case is resolved, so the sender is never stuck and can send a new SOS later.
+     */
+    public function safe(Request $request, SosAlert $sos): JsonResponse
+    {
+        abort_unless($sos->user_id === $request->user()->id, 404);
+        if ($sos->status === 'pending') {
+            $sos->update(['status' => 'cancelled']);
+        } elseif ($sos->status === 'acknowledged') {
+            $sos->addMessage($request->user(), "I'm safe now. Closing this SOS.");
+            $sos->update(['status' => 'resolved', 'resolved_at' => now()]);
+        }
+
+        return response()->json(['sos' => self::payload($sos->fresh(), $request->user())]);
     }
 
     /** @return array<string, mixed> */

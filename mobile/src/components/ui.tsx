@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import type { CSSStyle } from 'react-native-reanimated';
@@ -11,6 +12,11 @@ export function Screen({ title, children }: { title: string; children: ReactNode
   return (
     <SafeAreaView style={s.page}>
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+        {router.canGoBack() ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => router.back()} style={s.back}>
+            <Text style={s.backText}>‹ Back</Text>
+          </Pressable>
+        ) : null}
         <Text style={s.title} accessibilityRole="header">{title}</Text>
         {children}
       </ScrollView>
@@ -142,6 +148,8 @@ export function Body({ children, muted, style }: { children: ReactNode; muted?: 
 const useStyles = makeStyles(c => ({
   page: { flex: 1, backgroundColor: c.surface },
   screen: { padding: 16, gap: 12, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  back: { alignSelf: 'flex-start', minHeight: 48, minWidth: 88, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: c.ink, marginTop: 4 },
+  backText: { fontFamily: fonts.display, fontSize: 19, letterSpacing: 0.6, textTransform: 'uppercase', color: c.ink },
   title: { fontFamily: fonts.display, fontSize: 32, color: c.ink, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 12, marginBottom: 4 },
   heading: { fontFamily: fonts.display, fontSize: 21, color: c.ink, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 8 },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: c.ink },

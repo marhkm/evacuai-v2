@@ -46,7 +46,7 @@ beforeEach(() => {
 
 test('lists classes or says none uploaded', async () => {
   await render(<ScheduleSection token="t" />);
-  expect(await screen.findByText('No schedule uploaded')).toBeTruthy();
+  expect(await screen.findByText(/^No schedule uploaded/)).toBeTruthy();
 });
 
 test('uploads a picked file and shows the new list', async () => {
@@ -79,5 +79,5 @@ test('removes the schedule after confirming', async () => {
   await render(<ScheduleSection token="t" />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Remove schedule' }));
   expect(mockConfirm).toHaveBeenCalledWith('Remove schedule?', 'Remove your class schedule?', 'Remove');
-  expect(await screen.findByText('No schedule uploaded')).toBeTruthy();
+  expect(await screen.findByText(/^No schedule uploaded/)).toBeTruthy();
 });

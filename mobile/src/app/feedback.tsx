@@ -1,8 +1,8 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
 import { Chips, Section } from '@/components/Chips';
-import { Button, Field, Message, Screen } from '@/components/ui';
+import { Button, Field, Link, Message, Screen } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -46,6 +46,7 @@ export default function FeedbackScreen() {
       <Message text={error} />
       <Message text={sent} kind="info" />
       <Button label="Send feedback" onPress={submit} busy={busy} />
+      <Link label="Testing EvacuAI? Rate it in the evaluation form" onPress={() => router.push('/evaluate')} />
     </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { AlertBanner } from '@/components/AlertBanner';
@@ -9,6 +9,7 @@ import { getServerUrl } from '@/lib/api';
 import { isOfficer, useAuth } from '@/lib/auth';
 import { light, medium, success } from '@/lib/haptics';
 import { sendSos } from '@/lib/sendSos';
+import { lastEstimate, restoreWhereabouts } from '@/lib/whereabouts';
 import { fonts, makeStyles, useTheme } from '@/theme';
 
 /**
@@ -24,6 +25,10 @@ export default function Home() {
   const [sending, setSending] = useState(false);
   const [sosError, setSosError] = useState<string | null>(null);
   const inFlight = useRef(false); // a second tap before the re-render must not send another SOS
+  const [placeKnown, setPlaceKnown] = useState(true);
+  const alertOn = active.length > 0;
+  // Everyone gets every alert; someone with no schedule and no scan/pick yet is asked where they are.
+  useEffect(() => { if (alertOn) restoreWhereabouts().then(() => setPlaceKnown(!!lastEstimate())).catch(() => undefined); }, [alertOn]);
 
   /** SOS goes out on the first tap; the place is added by itself (sendSos), and the chat opens. */
   async function sos() {
@@ -36,8 +41,9 @@ export default function Home() {
       await sendSos(token);
       success();
       router.push('/sos');
-    } catch {
-      setSosError("Couldn't send. Tap to retry");
+    } catch (e) {
+      const why = (e as Error)?.message?.trim(); // the server's reason, e.g. "Too many attempts…"
+      setSosError(`Couldn't send.${why ? ` ${/[.!?]$/.test(why) ? why : `${why}.`}` : ''} Tap SOS to retry.`);
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -74,6 +80,12 @@ export default function Home() {
         {alert ? <View style={s.grow}><Button hero variant="primary" label="Check in safe" onPress={() => router.push('/checkin')} /></View> : null}
       </View>
       <Message text={sosError} />
+      {alert && !placeKnown ? (
+        <>
+          <Message kind="info" text="We don't know where you are yet. Pick your room so your route and any SOS start from it." />
+          <Button variant="secondary" label="Pick my room" onPress={() => router.push('/route')} />
+        </>
+      ) : null}
       {!alert ? <Button variant="safe" label="Evacuation route" onPress={() => router.push('/route')} /> : null}
       {officer ? <Button label="Responder mode" onPress={() => router.replace('/responder')} /> : null}
       <View style={s.tiles}>
