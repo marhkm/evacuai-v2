@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedView, EASE_OUT, useReduced } from '@/lib/motion';
 import { fonts, makeStyles, useTheme, type Palette } from '@/theme';
 
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+/** back={false} on landing pages (Home, Responder): there is nowhere to go back to. */
+export function Screen({ title, children, back = true }: { title: string; children: ReactNode; back?: boolean }) {
   const s = useStyles();
   return (
     <SafeAreaView style={s.page}>
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-        {router.canGoBack() ? (
+        {back && router.canGoBack() ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => router.back()} style={s.back}>
             <Text style={s.backText}>‹ Back</Text>
           </Pressable>

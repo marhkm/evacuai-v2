@@ -64,7 +64,7 @@ export default function Home() {
   const alert = active.length > 0;
 
   return (
-    <Screen title="EvacuAI">
+    <Screen title="EvacuAI" back={!!student}>
       <Text style={s.welcome}>Welcome, {state.user.name}</Text>
       {active.map(a => <AlertBanner key={a.id} alert={a} />)}
       {alert ? (

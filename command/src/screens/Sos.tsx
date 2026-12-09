@@ -49,6 +49,7 @@ function Chat({ id }: { id: string }) {
           <div className="muted">Sent {when(s.created_at)}{s.responder ? ` · Handled by ${s.responder}` : ''}</div>
         </div>
         <span className="spacer" />
+        <Link to={`/sos/${id}/ticket`}>Ticket</Link>
         <span className={`chip ${s.status}`}>{s.status}</span>
         {s.status === 'pending' && <button className="primary" onClick={() => post('acknowledge')}>Acknowledge</button>}
         {open && <button onClick={() => window.confirm('Mark this person as helped and close the SOS?') && post('resolve')}>Resolve</button>}
@@ -107,8 +108,11 @@ export function Sos() {
         {list.error && <p className="banner danger" role="alert">Can't load SOS requests. <button onClick={() => list.refetch()}>Retry</button></p>}
         {list.isSuccess && list.items.length === 0 && <p className="muted">No open SOS. New requests appear here instantly.</p>}
         {list.items.map(s => (
-          <Link key={s.id} to={`/sos/${s.id}`} className={`feed-item sos ${s.status}${String(s.id) === id ? ' selected' : ''}`}>
-            <strong>{s.person ?? 'Someone'}{s.unseen ? <> <span className="chip info">New · {s.unseen}</span></> : null}</strong>
+          <Link key={s.id} to={`/sos/${s.id}`} className={`feed-item sos ${s.status}${s.unread ? ' unread' : ''}${String(s.id) === id ? ' selected' : ''}`}>
+            <strong>
+              {s.person ?? 'Someone'}{' '}
+              {s.unread ? <span className="chip unread">{s.unseen ? `New · ${s.unseen}` : 'Unread'}</span> : <span className="muted read-mark">Read</span>}
+            </strong>
             <span>{placeWithSource(s)}</span>
             <span className="muted">{s.status} · {when(s.created_at)}</span>
             {s.acknowledged_by && <span>Handled by {s.acknowledged_by}</span>}
@@ -127,7 +131,7 @@ const SOURCES: Record<string, string> = {
 };
 
 /** Where an SOS location came from, so officers know how far to trust it. */
-const sourceLabel = (source?: string | null) => (source ? SOURCES[source] ?? null : null);
+export const sourceLabel = (source?: string | null) => (source ? SOURCES[source] ?? null : null);
 
 const placeWithSource = (s: { place: string | null; location_source?: string | null }) =>
   s.place ? [s.place, sourceLabel(s.location_source)].filter(Boolean).join(' · ') : 'Location unknown';

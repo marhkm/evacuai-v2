@@ -145,3 +145,47 @@ describe('one officer handles each SOS', function () {
         expect($this->sos->messages()->count())->toBe($count);
     });
 });
+
+it('marks an SOS unread until this officer opens it, and again on a new message from the person', function () {
+    $unread = fn () => $this->getJson('/api/officer/sos?open=1')->assertOk()->json('sos.0.unread');
+    expect($unread())->toBeTrue(); // brand new, no chat yet
+
+    $this->getJson("/api/officer/sos/{$this->sos->id}")->assertOk();
+    expect($unread())->toBeFalse();
+
+    $this->sos->messages()->create(['sender_id' => $this->student->id, 'body' => 'Still here']);
+    expect($unread())->toBeTrue();
+
+    Sanctum::actingAs(officerUser()); // read state is per officer
+    $this->getJson("/api/officer/sos/{$this->sos->id}")->assertOk();
+    Sanctum::actingAs($this->officer);
+    expect($unread())->toBeTrue();
+
+    $this->sos->update(['status' => 'resolved']); // closed cases are never unread
+    expect($this->getJson('/api/officer/sos')->json('sos.0.unread'))->toBeFalse();
+});
+
+it('shows the incident ticket with who did what', function () {
+    $other = officerUser();
+    $other->forceFill(['name' => 'Ana Reyes'])->save();
+    $this->officer->forceFill(['name' => 'Ben Cruz'])->save();
+
+    $this->postJson("/api/officer/sos/{$this->sos->id}/acknowledge")->assertOk();
+    $this->postJson("/api/officer/sos/{$this->sos->id}/messages", ['body' => 'Help is coming'])->assertCreated();
+    Sanctum::actingAs($other);
+    $this->postJson("/api/officer/sos/{$this->sos->id}/take-over")->assertOk();
+    $this->postJson("/api/officer/sos/{$this->sos->id}/resolve")->assertOk();
+
+    $t = $this->getJson("/api/officer/sos/{$this->sos->id}/ticket")->assertOk()
+        ->assertJsonPath('ticket.number', sprintf('SOS-%06d', $this->sos->id))
+        ->assertJsonPath('ticket.requester', 'Juan Cruz')
+        ->assertJsonPath('ticket.status', 'resolved')
+        ->assertJsonPath('ticket.handled_by', 'Ana Reyes')
+        ->json('ticket.history');
+    $steps = collect($t)->map(fn ($h) => "{$h['action']} · {$h['by']}")->all();
+
+    expect($steps)->toContain('Acknowledged · Ben Cruz', 'Replied · Ben Cruz', 'Took over the case from Ben Cruz · Ana Reyes', 'Resolved · Ana Reyes');
+
+    Sanctum::actingAs($this->student);
+    $this->getJson("/api/officer/sos/{$this->sos->id}/ticket")->assertNotFound();
+});

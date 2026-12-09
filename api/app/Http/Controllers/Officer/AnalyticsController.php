@@ -19,24 +19,38 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Reports: Evacuation Summary, check-ins over time, SOS Incident Report and the trend across alerts, plus downloads. */
 class AnalyticsController extends Controller
 {
+    /**
+     * Every alert and drill in the period (all time when no dates are given) for the overview and its charts; with
+     * ?alert=, also that alert's full report (summary, check-ins over time, SOS incidents).
+     */
     public function show(Request $request): JsonResponse
     {
-        $alert = $request->query('alert')
-            ? Alert::findOrFail((int) $request->query('alert'))
-            : (Alert::current() ?? Alert::whereIn('status', ['active', 'resolved'])->latest('issued_at')->first());
-        $history = Alert::whereIn('status', ['active', 'resolved'])->latest('issued_at')->limit(10)->get()->reverse()
-            ->map(fn (Alert $a) => ['id' => $a->id, 'label' => CampusStats::label($a)] + array_intersect_key(DrillStats::for($a), array_flip(['check_in_rate', 'sos', 'sos_response_seconds'])))
-            ->values();
+        $q = $request->validate([
+            'alert' => ['nullable', 'integer'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
+        ]);
+        $tz = config('evacuai.timezone');
+        // ponytail: DrillStats per alert in the period; cache or pre-aggregate if a period ever holds hundreds of alerts
+        $inPeriod = Alert::whereIn('status', ['active', 'resolved'])
+            ->when($q['from'] ?? null, fn ($w, $d) => $w->where('issued_at', '>=', Carbon::parse($d, $tz)->startOfDay()->utc()))
+            ->when($q['to'] ?? null, fn ($w, $d) => $w->where('issued_at', '<=', Carbon::parse($d, $tz)->endOfDay()->utc()))
+            ->orderBy('issued_at')->orderBy('id')->get();
+        $history = $inPeriod->map(fn (Alert $a) => [
+            'id' => $a->id, 'label' => CampusStats::label($a), 'issued_at' => $a->issued_at?->toIso8601String(), 'drill' => $a->is_drill,
+        ] + array_intersect_key(DrillStats::for($a), array_flip(['check_in_rate', 'sos', 'sos_response_seconds', 'median_minutes'])))->values();
+        $alerts = $inPeriod->reverse()->map(fn (Alert $a) => ['id' => $a->id, 'label' => CampusStats::label($a), 'active' => $a->status === 'active'])->values();
 
+        $alert = isset($q['alert']) ? Alert::findOrFail($q['alert']) : null;
         if (! $alert) {
-            return response()->json(['alert' => null, 'alerts' => [], 'summary' => null, 'timeline' => [], 'incidents' => [], 'history' => $history]);
+            return response()->json(['alert' => null, 'alerts' => $alerts, 'summary' => null, 'timeline' => [], 'incidents' => [], 'history' => $history]);
         }
         $stats = DrillStats::for($alert);
         $counts = SafetyBoard::counts($alert->id);
 
         return response()->json([
             'alert' => ['id' => $alert->id, 'label' => CampusStats::label($alert), 'issued_at' => $alert->issued_at?->toIso8601String()],
-            'alerts' => SafetyBoard::alerts(),
+            'alerts' => $alerts,
             // monitored = everyone expected to evacuate; safe + SOS + unknown = monitored
             'summary' => ['monitored' => $counts['total'], 'safe' => $counts['safe'], 'sos' => $counts['sos'], 'unknown' => $counts['unknown']]
                 + array_intersect_key($stats, array_flip(['check_in_rate', 'median_minutes', 'slowest_minutes', 'sos_response_seconds'])) + ['sos_requests' => $stats['sos']],

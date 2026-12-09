@@ -115,6 +115,12 @@ label { display: grid; gap: 4px; font-weight: 600; }
 .feed-item:hover { border-color: var(--evac-muted); }
 .feed-item.sos { border-left: 4px solid var(--evac-danger); }
 .feed-item.sos.open { animation: pulse-border 1.6s ease-in-out 3; }
+/* Unread SOS, like a messaging app: tinted, thick danger edge, dot before the name */
+.feed-item.unread { background: var(--evac-danger-tint, #3a1418); border-left-width: 8px; }
+.feed-item.unread strong::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--evac-danger); }
+.feed-item:not(.unread) strong { font-weight: 500; }
+.chip.unread { background: var(--evac-danger); color: #fff; }
+.read-mark { font-size: 12px; font-weight: 400; }
 .map { display: grid; grid-template-rows: auto 1fr; gap: 12px; min-height: 0; }
 .map-bar { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
 .map-bar .spacer { flex: 1; }
@@ -208,6 +214,10 @@ tr.drill-row td:first-child { box-shadow: inset 4px 0 var(--evac-info); }
 .chart-bars { display: grid; gap: 6px; }
 .chart-bars .bar-row { grid-template-columns: minmax(120px, 280px) 1fr 72px; }
 .chart-bars .bar-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.ticket-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }
+.ticket-details dt { color: var(--evac-muted); }
+.ticket-details dd { margin: 0; }
 .print-only { display: none; }
 @media print {
   .topbar, .rail, .no-print, button { display: none !important; }

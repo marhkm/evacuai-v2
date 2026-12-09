@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { api } from '../api';
 import { useMe } from '../auth';
@@ -14,7 +15,10 @@ type Incident = {
   id: number; user: string | null; place: string | null; status: string; requested_at: string; acknowledged_at: string | null;
   acknowledged_by: string | null; responded_at: string | null; resolved_at: string | null; ack_seconds: number | null;
 };
-type Trend = { id: number; label: string; check_in_rate: number; sos: number; sos_response_seconds: number | null };
+type Trend = {
+  id: number; label: string; issued_at: string | null; drill: boolean;
+  check_in_rate: number; sos: number; sos_response_seconds: number | null; median_minutes: number | null;
+};
 type Data = {
   alert: { id: number; label: string } | null; alerts: AlertOption[]; summary: Summary | null;
   timeline: { minute: number; safe: number }[]; incidents: Incident[]; history: Trend[];
@@ -88,27 +92,99 @@ export function Bars({ rows, unit, max }: { rows: { label: string; value: number
   );
 }
 
-/** Reports: evacuation summary, SOS incident report and trends with charts, and every report as a download. */
+/** Vertical columns over time (one per alert), value on top, date underneath. */
+function Columns({ rows, unit, max, color }: { rows: { label: string; title: string; value: number | null }[]; unit?: (v: number) => string; max?: number; color: string }) {
+  const top = max ?? Math.max(1, ...rows.map(r => r.value ?? 0));
+  const W = 640, H = 200, P = 24, gap = 6;
+  const w = Math.max(4, (W - 2 * P) / Math.max(1, rows.length) - gap);
+  const show = (v: number | null) => (v === null ? '–' : unit ? unit(v) : String(v));
+  return (
+    <figure className="chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={rows.map(r => `${r.title}: ${show(r.value)}`).join('; ')}>
+        <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke="var(--evac-line)" />
+        {rows.map((r, i) => {
+          const h = ((H - 2.5 * P) * (r.value ?? 0)) / top;
+          const x = P + i * (w + gap);
+          return (
+            <g key={i}>
+              <title>{`${r.title}: ${show(r.value)}`}</title>
+              <rect x={x} y={H - P - h} width={w} height={h} fill={color} />
+              {rows.length <= 16 && <text x={x + w / 2} y={H - P - h - 4} fontSize="11" fill="var(--evac-ink)" textAnchor="middle">{show(r.value)}</text>}
+              {rows.length <= 16 && <text x={x + w / 2} y={H - 8} fontSize="10" fill="var(--evac-muted)" textAnchor="middle">{r.label}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
+type Mode = 'all' | 'month' | 'year' | 'range';
+const pad = (n: number) => String(n).padStart(2, '0');
+const today = new Date();
+const thisMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+const YEARS = Array.from({ length: 6 }, (_, i) => String(today.getFullYear() - i));
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' }) : '–');
+const fullDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' }) : '–');
+const mean = (xs: (number | null)[]) => {
+  const v = xs.filter((x): x is number => x !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+};
+
+/** The period as from/to dates (Manila days); all time sends neither. */
+function range(mode: Mode, month: string, year: string, from: string, to: string): { from?: string; to?: string } {
+  if (mode === 'month' && month) {
+    const [y, m] = month.split('-').map(Number);
+    return { from: `${month}-01`, to: `${month}-${pad(new Date(y, m, 0).getDate())}` };
+  }
+  if (mode === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
+  if (mode === 'range') return { ...(from ? { from } : {}), ...(to ? { to } : {}) };
+  return {};
+}
+
+/** Reports: every alert and drill in a period (all time by default) with charts, each alert's full report, and downloads. */
 export function Analytics() {
   const me = useMe();
   const [alertId, setAlertId] = useState<number | null>(null);
-  const q = useQuery({ queryKey: ['analytics', alertId ?? 'current'], queryFn: () => api<Data>(`/api/officer/analytics${alertId ? `?alert=${alertId}` : ''}`) });
+  const [mode, setMode] = useState<Mode>('all');
+  const [month, setMonth] = useState(thisMonth);
+  const [year, setYear] = useState(YEARS[0]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const period = range(mode, month, year, from, to);
+  const badRange = !!(period.from && period.to && period.from > period.to);
+  const params = new URLSearchParams({ ...period, ...(alertId ? { alert: String(alertId) } : {}) }).toString();
+  const q = useQuery({ queryKey: ['analytics', params], queryFn: () => api<Data>(`/api/officer/analytics${params ? `?${params}` : ''}`), enabled: !badRange });
   const d = q.data;
   const id = d?.alert?.id ?? null;
+  const h = d?.history ?? [];
+  const drills = h.filter(x => x.drill).length;
 
   return (
     <div className="stack analytics">
       <div className="row">
         <h1>Evacuation reports</h1>
         <span className="spacer" />
-        {d && d.alerts.length > 0 && (
-          <label className="inline no-print">Alert
-            <select value={id ?? ''} onChange={e => setAlertId(Number(e.target.value))}>
-              {d.alerts.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-            </select>
+        <label className="inline no-print">Period
+          <select value={mode} onChange={e => { setMode(e.target.value as Mode); setAlertId(null); }}>
+            <option value="all">All time</option>
+            <option value="month">Month</option>
+            <option value="year">Year</option>
+            <option value="range">Date range</option>
+          </select>
+        </label>
+        {mode === 'month' && <label className="inline no-print">Month <input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>}
+        {mode === 'year' && (
+          <label className="inline no-print">Year
+            <select value={year} onChange={e => setYear(e.target.value)}>{YEARS.map(y => <option key={y}>{y}</option>)}</select>
           </label>
         )}
+        {mode === 'range' && <>
+          <label className="inline no-print">From <input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label>
+          <label className="inline no-print">To <input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label>
+        </>}
       </div>
+      {badRange && <p className="banner danger" role="alert">The start date is after the end date.</p>}
       <section className="row no-print" aria-label="Download reports">
         {id && <a className="button" href={`/api/officer/alerts/${id}/report.csv`} download>Evacuation report (CSV)</a>}
         {id && <a className="button" href={`/api/officer/alerts/${id}/sos-incidents.csv`} download>SOS incident report (CSV)</a>}
@@ -117,9 +193,62 @@ export function Analytics() {
         <button onClick={() => window.print()}>Print / Save as PDF</button>
       </section>
       {q.error && <p className="banner danger" role="alert">Can't load the reports. <button onClick={() => q.refetch()}>Retry</button></p>}
-      {d && !d.alert && <p className="muted">No alerts or drills yet. Reports appear after the first one.</p>}
+
+      {d && !d.alert && (
+        <>
+          <p className="muted print-only">Period: {period.from ?? 'the start'} to {period.to ?? 'today'}</p>
+          {h.length === 0 ? <p className="muted">No alerts or drills in this period. Reports appear after the first one.</p> : (
+            <>
+              <section className="card stack" aria-labelledby="overview-h">
+                <h2 id="overview-h">Overview</h2>
+                <div className="counters wide">
+                  <div className="counter-box"><span className="counter">{h.length}</span>Alerts and drills ({drills} drill{drills === 1 ? '' : 's'})</div>
+                  <div className="counter-box safe"><span className="counter">{Math.round(mean(h.map(x => x.check_in_rate)) ?? 0)}%</span>Average check-in rate</div>
+                  <div className="counter-box danger"><span className="counter">{h.reduce((n, x) => n + x.sos, 0)}</span>SOS requests</div>
+                  <div className="counter-box"><span className="counter">{secs(mean(h.map(x => x.sos_response_seconds)))}</span>Average SOS response</div>
+                </div>
+                <div className="chart-grid">
+                  <div><h3>Check-in rate per alert</h3><Columns rows={h.map(x => ({ label: day(x.issued_at), title: x.label, value: x.check_in_rate }))} unit={v => `${v}%`} max={100} color="var(--evac-safe)" /></div>
+                  <div><h3>SOS requests per alert</h3><Columns rows={h.map(x => ({ label: day(x.issued_at), title: x.label, value: x.sos }))} color="var(--evac-danger)" /></div>
+                </div>
+                <h3>Average SOS response</h3>
+                <Bars rows={h.map(x => ({ label: x.label, value: x.sos_response_seconds }))} unit={secs} />
+              </section>
+              <section className="card stack" aria-labelledby="all-h">
+                <h2 id="all-h">All reports ({h.length})</h2>
+                <table>
+                  <thead><tr><th>Date</th><th>Alert</th><th>Check-in rate</th><th>Median evacuation</th><th>SOS</th><th>Average response</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                  <tbody>
+                    {[...h].reverse().map(x => (
+                      <tr key={x.id}>
+                        <td>{fullDay(x.issued_at)}</td><td>{x.label}</td><td>{x.check_in_rate}%</td><td>{x.median_minutes ?? '–'} min</td>
+                        <td>{x.sos}</td><td>{secs(x.sos_response_seconds)}</td>
+                        <td className="actions no-print">
+                          <button onClick={() => setAlertId(x.id)}>Open report</button>
+                          <a href={`/api/officer/alerts/${x.id}/report.csv`} download>CSV</a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          )}
+        </>
+      )}
+
       {d?.alert && d.summary && (
         <>
+          <div className="row no-print">
+            <button onClick={() => setAlertId(null)}>‹ All reports</button>
+            <span className="spacer" />
+            <label className="inline">Alert
+              <select value={id ?? ''} onChange={e => setAlertId(Number(e.target.value))}>
+                {!d.alerts.some(a => a.id === id) && <option value={id ?? ''}>{d.alert.label}</option>}
+                {d.alerts.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+            </label>
+          </div>
           <p className="muted print-only">{d.alert.label}</p>
           <section className="card stack" aria-labelledby="summary-h">
             <h2 id="summary-h">Evacuation summary</h2>
@@ -144,11 +273,11 @@ export function Analytics() {
                 <h3>Time to acknowledge</h3>
                 <Bars rows={d.incidents.map(i => ({ label: `#${i.id} ${i.user ?? ''}`, value: i.ack_seconds }))} unit={secs} />
                 <table>
-                  <thead><tr><th>#</th><th>Requesting user</th><th>Location</th><th>Requested</th><th>Acknowledged</th><th>First response</th><th>Resolved</th><th>Status</th></tr></thead>
+                  <thead><tr><th>Ticket</th><th>Requesting user</th><th>Location</th><th>Requested</th><th>Acknowledged</th><th>First response</th><th>Resolved</th><th>Status</th></tr></thead>
                   <tbody>
                     {d.incidents.map(i => (
                       <tr key={i.id}>
-                        <td>{i.id}</td><td>{i.user}</td><td>{i.place ?? 'Unknown'}</td><td>{time(i.requested_at)}</td>
+                        <td><Link to={`/sos/${i.id}/ticket`}>SOS-{String(i.id).padStart(6, '0')}</Link></td><td>{i.user}</td><td>{i.place ?? 'Unknown'}</td><td>{time(i.requested_at)}</td>
                         <td>{time(i.acknowledged_at)}{i.acknowledged_by ? <span className="muted"> · {i.acknowledged_by}</span> : null}</td>
                         <td>{time(i.responded_at)}</td><td>{time(i.resolved_at)}</td><td><span className={`chip ${i.status}`}>{i.status}</span></td>
                       </tr>
@@ -159,15 +288,6 @@ export function Analytics() {
             )}
           </section>
         </>
-      )}
-      {d && d.history.length > 0 && (
-        <section className="card stack" aria-labelledby="trend-h">
-          <h2 id="trend-h">Evacuation analytics across alerts</h2>
-          <h3>Check-in rate</h3>
-          <Bars rows={d.history.map(h => ({ label: h.label, value: h.check_in_rate }))} unit={v => `${v}%`} max={100} />
-          <h3>Average SOS response</h3>
-          <Bars rows={d.history.map(h => ({ label: h.label, value: h.sos_response_seconds }))} unit={secs} />
-        </section>
       )}
       <Evaluations />
     </div>

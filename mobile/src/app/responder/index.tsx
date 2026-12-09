@@ -21,7 +21,7 @@ export default function ResponderHome() {
   const name = state.status === 'signedIn' ? state.user.name : '';
 
   return (
-    <Screen title="Responder">
+    <Screen title="Responder" back={false}>
       {active.map(a => <AlertBanner key={a.id} alert={a} />)}
       <Text style={styles.meta}>{name} · safety officer tools</Text>
       <View style={styles.counters}>

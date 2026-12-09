@@ -107,20 +107,28 @@ test('says where the SOS location came from', async () => {
   expect((await screen.findAllByText('Annex 1 · from GPS')).length).toBeGreaterThan(0);
 });
 
-test('each SOS shows New · n for messages this officer has not seen', async () => {
-  setup({
-    'GET /api/officer/sos?open=1': [200, { sos: [{ ...item, unseen: 2 }, { ...item, id: 13, person: 'Pat Student', unseen: 0 }], meta: { current_page: 1, last_page: 1, per_page: 50, total: 2 } }],
-  });
+test('unread SOS stand out: New · n for unseen messages, Unread when never opened, Read otherwise', async () => {
+  const sos = [
+    { ...item, unseen: 2, unread: true },
+    { ...item, id: 13, person: 'Pat Student', unseen: 0, unread: false },
+    { ...item, id: 14, person: 'Lee Student', unseen: 0, unread: true },
+  ];
+  setup({ 'GET /api/officer/sos?open=1': [200, { sos, meta: { current_page: 1, last_page: 1, per_page: 50, total: 3 } }] });
   renderApp('/sos');
   const sam = await screen.findByRole('link', { name: /Sam Student/ });
   expect(sam.textContent).toContain('New · 2');
-  expect(screen.getByRole('link', { name: /Pat Student/ }).textContent).not.toContain('New');
+  expect(sam.className).toContain('unread');
+  const pat = screen.getByRole('link', { name: /Pat Student/ });
+  expect(pat.textContent).not.toContain('New');
+  expect(pat.textContent).toContain('Read');
+  expect(pat.className).not.toContain('unread');
+  expect(screen.getByRole('link', { name: /Lee Student/ }).textContent).toContain('Unread');
 });
 
 test('opening an SOS refreshes the list and the badges, so its New mark clears', async () => {
   let opened = false;
   const fetch = setup({
-    'GET /api/officer/sos?open=1': () => [200, { sos: [{ ...item, unseen: opened ? 0 : 1 }], meta: { current_page: 1, last_page: 1, per_page: 50, total: 1 } }],
+    'GET /api/officer/sos?open=1': () => [200, { sos: [{ ...item, unseen: opened ? 0 : 1, unread: !opened }], meta: { current_page: 1, last_page: 1, per_page: 50, total: 1 } }],
     'GET /api/officer/sos/12': () => { opened = true; return [200, { sos: detail }]; },
   });
   renderApp('/sos/12');

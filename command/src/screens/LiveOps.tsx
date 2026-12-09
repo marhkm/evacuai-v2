@@ -10,7 +10,7 @@ import { PlanView } from '../components/PlanView';
 const View3D = lazy(() => import('../components/View3D'));
 
 type Counts = { total: number; safe: number; unknown: number; sos: number }; // sos includes "needs help" check-ins
-export type SosItem = { id: number; person: string | null; place: string; status: string; message: string | null; created_at: string; acknowledged_by?: string | null; location_source?: string | null; unseen?: number };
+export type SosItem = { id: number; person: string | null; place: string; status: string; message: string | null; created_at: string; acknowledged_by?: string | null; location_source?: string | null; unseen?: number; unread?: boolean };
 export type ReportItem = { id: number; hazard_type: string; place: string; matching: number; status: string };
 
 export function LiveOps() {
@@ -29,8 +29,8 @@ export function LiveOps() {
         <h2>Open SOS</h2>
         {sos.data?.sos.length === 0 && <p className="muted">No open SOS. New requests appear here instantly.</p>}
         {sos.data?.sos.map(s => (
-          <Link key={s.id} to={`/sos/${s.id}`} className={`feed-item sos ${s.status}`}>
-            <strong>{s.person ?? 'Someone'}</strong>
+          <Link key={s.id} to={`/sos/${s.id}`} className={`feed-item sos ${s.status}${s.unread ? ' unread' : ''}`}>
+            <strong>{s.person ?? 'Someone'}{s.unread && <span className="sr-only"> (unread)</span>}</strong>
             <span>{s.place}</span>
             <span className="muted">{s.status} · {new Date(s.created_at).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' })}</span>
           </Link>

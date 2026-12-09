@@ -158,3 +158,25 @@ it('lets only admins download the activity log, without IP addresses', function 
     $csv = $this->actingAs($this->admin)->get('/api/officer/activity.csv')->assertOk()->streamedContent();
     expect($csv)->toContain('sos_sent')->not->toContain('10.0.0.9');
 });
+
+it('opens on every alert of all time and narrows to a period', function () {
+    $tz = config('evacuai.timezone');
+    foreach (range(1, 22) as $i) { // more than the old 20-alert limit
+        Alert::create(['hazard_type' => 'fire', 'severity_level' => 'high', 'message' => 'x', 'status' => 'resolved', 'issued_at' => now($tz)->setDate(2026, 1, 1)->addDays($i)]);
+    }
+    $june = Alert::create(['hazard_type' => 'flood', 'severity_level' => 'high', 'message' => 'x', 'status' => 'resolved', 'is_drill' => true, 'issued_at' => now($tz)->setDate(2026, 6, 15)->setTime(23, 30)->utc()]);
+    Alert::create(['hazard_type' => 'fire', 'severity_level' => 'high', 'message' => 'x', 'status' => 'draft', 'issued_at' => now($tz)->setDate(2026, 6, 10)]);
+
+    $all = $this->actingAs($this->officer)->getJson('/api/officer/analytics')->assertOk()
+        ->assertJsonPath('alert', null)->assertJsonCount(23, 'history')->assertJsonCount(23, 'alerts');
+    expect($all->json('history.22.id'))->toBe($june->id); // oldest first for the charts
+
+    $this->getJson('/api/officer/analytics?from=2026-06-01&to=2026-06-15')->assertOk() // 23:30 Manila on the 15th is in
+        ->assertJsonCount(1, 'history')->assertJsonPath('history.0.drill', true)->assertJsonPath('alerts.0.id', $june->id);
+    $this->getJson('/api/officer/analytics?from=2026-07-01')->assertOk()->assertJsonCount(0, 'history');
+    $this->getJson('/api/officer/analytics?to=2026-01-31')->assertOk()->assertJsonCount(22, 'history');
+    $this->getJson("/api/officer/analytics?from=2026-07-01&alert={$june->id}")->assertOk()->assertJsonPath('alert.id', $june->id);
+
+    $this->getJson('/api/officer/analytics?from=2026-13-01')->assertUnprocessable();
+    $this->getJson('/api/officer/analytics?from=2026-06-02&to=2026-06-01')->assertUnprocessable();
+});

@@ -17,6 +17,8 @@ const palette = (mode: Mode) => {
     infoFill: tokens.color.info.light,
     warningFill: tokens.color.warning.light,
     drillFill: '#8A5A00',
+    hazardFill: '#111111', // active alert band: black and yellow warning
+    hazardYellow: '#FFC23D',
     // Small text in a status colour (messages, links, unselected chips): 4.5:1 on surface and surface2.
     safeText: mode === 'light' ? '#0B7A55' : t.safe,
     warningText: mode === 'light' ? '#8A5A00' : t.warning,

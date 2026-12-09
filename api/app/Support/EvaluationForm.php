@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Evaluation;
 
 /**
- * The manuscript's testing instruments as in-app forms: Table 33 (Alpha Testing, 4-point) and Table 34 (Acceptance
+ * The manuscript's testing instruments as in-app forms: Table 36 (Alpha Testing, 4-point) and Table 37 (Acceptance
  * Testing, 5-point). Means are read with an equal-interval scale, as in Chapter IV.
  */
 class EvaluationForm

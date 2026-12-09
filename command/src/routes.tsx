@@ -11,6 +11,7 @@ import { Reports } from './screens/Reports';
 import { Safety } from './screens/Safety';
 import { SignIn } from './screens/SignIn';
 import { Sos } from './screens/Sos';
+import { SosTicket } from './screens/SosTicket';
 import { Shell } from './Shell';
 
 export const routes: RouteObject[] = [
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: 'paths', element: <Paths /> },
       { path: 'sos', element: <Sos /> },
       { path: 'sos/:id', element: <Sos /> },
+      { path: 'sos/:id/ticket', element: <SosTicket /> },
       { path: 'safety', element: <Safety /> },
       { path: 'replay', element: <Replay /> },
       { path: 'feedback', element: <Feedback /> },

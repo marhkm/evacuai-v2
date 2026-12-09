@@ -89,6 +89,7 @@ Route::prefix('officer')->middleware(['auth:sanctum', 'officer'])->group(functio
     Route::get('feedback', Officer\FeedbackController::class);
     Route::get('sos', [Officer\SosController::class, 'index']);
     Route::get('sos/{sos}', [Officer\SosController::class, 'show']);
+    Route::get('sos/{sos}/ticket', [Officer\SosController::class, 'ticket']);
     Route::post('sos/{sos}/messages', [Officer\SosController::class, 'message'])->middleware('throttle:30,1,sos-chat');
     Route::middleware('throttle:60,1,officer')->group(function () {
         Route::post('alerts', [Officer\AlertController::class, 'store']);
