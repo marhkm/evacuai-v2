@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { api, ApiError } from '../api';
+import { query, type Period } from '../period';
+import { Bars } from './Analytics';
 import { usePaged } from '../paged';
 import { useAction } from '../useAction';
 
@@ -15,7 +17,7 @@ type Report = {
   independent?: number; // different students, different photos, nobody flagged
   photo_url: string | null;
   created_at: string | null;
-  ai_verdict?: 'match' | 'no_match' | 'unclear' | 'unavailable' | null;
+  ai_verdict?: Verdict | null;
   ai_note?: string | null;
   duplicate_of?: number | null;
   reporter_place?: 'match' | 'elsewhere' | 'unknown' | null;
@@ -24,11 +26,27 @@ type Report = {
   auto_verified?: boolean;
 };
 
+type Verdict = 'match' | 'no_match' | 'unclear' | 'poor_quality' | 'unavailable';
 const hazardWord = (h: string) => h.replace('_', ' ');
-const AI: Record<string, (h: string) => string> = {
-  match: h => `AI: looks like ${hazardWord(h)}`, no_match: h => `AI: doesn't look like ${hazardWord(h)}`,
-  unclear: () => 'AI: unclear', unavailable: () => 'AI: not available',
+/** The AI photo check as four clear outcomes (plus "not checked"): a title, a status pill and what it means. */
+export const VERDICTS: Record<Verdict, { title: string; pill: string; text: (h: string) => string }> = {
+  match: { title: 'Verified', pill: 'Valid', text: h => `The photo passed the AI check: it shows ${hazardWord(h)}.` },
+  no_match: { title: 'Rejected', pill: 'Invalid', text: h => `The photo doesn't show ${hazardWord(h)}, or looks edited or staged.` },
+  unclear: { title: 'Pending review', pill: 'Manual review', text: () => "The AI can't tell confidently whether the photo is genuine. Check it yourself." },
+  poor_quality: { title: 'Poor image quality', pill: 'Resubmission', text: () => 'The photo is blurry, dark, cut off or unreadable.' },
+  unavailable: { title: 'Not checked', pill: 'AI unavailable', text: () => 'No AI model answered. Check the photo yourself.' },
 };
+
+function PhotoCheck({ verdict, note, hazard }: { verdict: Verdict; note?: string | null; hazard: string }) {
+  const v = VERDICTS[verdict];
+  return (
+    <div className={`photo-check ${verdict}`}>
+      <div className="row"><strong>{v.title}</strong><span className="spacer" /><span className="pill-status">{v.pill}</span></div>
+      <p>{v.text(hazard)}</p>
+      {note && <p className="muted">AI: {note}</p>}
+    </div>
+  );
+}
 const PLACE: Record<string, (label: string | null | undefined) => string> = {
   match: () => 'Location matches', elsewhere: label => `Reporter was elsewhere (${label ?? 'another floor'})`, unknown: () => 'Location unknown',
 };
@@ -37,7 +55,7 @@ const PLACE: Record<string, (label: string | null | undefined) => string> = {
 function Signals({ r }: { r: Report }) {
   return (
     <div className="signals">
-      {r.ai_verdict && <span className={`chip ai-${r.ai_verdict}`} title={r.ai_note ?? undefined}>{AI[r.ai_verdict](r.hazard_type)}</span>}
+      {r.ai_verdict && <PhotoCheck verdict={r.ai_verdict} note={r.ai_note} hazard={r.hazard_type} />}
       {r.duplicate_of && <span className="chip danger">Same photo as #{r.duplicate_of}</span>}
       {r.reporter_place && <span className={`chip place-${r.reporter_place}`}>{PLACE[r.reporter_place](r.reporter_place_label)}</span>}
       {r.reporter_flagged && <span className="chip danger">Often false</span>}
@@ -63,9 +81,28 @@ function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
   );
 }
 
-export function Reports() {
+type Stats = { total: number; by_hazard: Record<string, number>; by_status: Record<string, number>; by_ai: Record<string, number> };
+const rows = (counts: Record<string, number>, label: (k: string) => string = k => k) =>
+  Object.entries(counts).map(([k, n]) => ({ label: label(k), value: n }));
+
+/** The period's hazard reports at a glance: by type, by status and by AI photo check. */
+function HazardCharts({ stats }: { stats: Stats }) {
+  return (
+    <section className="card stack" aria-labelledby="hazard-stats-h">
+      <h2 id="hazard-stats-h">Hazard reports in this period: {stats.total}</h2>
+      <div className="chart-grid">
+        <div><h3>By hazard</h3><Bars rows={rows(stats.by_hazard, hazardWord)} /></div>
+        <div><h3>By status</h3><Bars rows={rows(stats.by_status)} /></div>
+        <div><h3>AI photo check</h3><Bars rows={rows(stats.by_ai, k => VERDICTS[k as Verdict]?.title ?? 'Not checked')} /></div>
+      </div>
+    </section>
+  );
+}
+
+export function Reports({ period = {} }: { period?: Period }) {
   const [status, setStatus] = useState('');
-  const list = usePaged<Report>(['reports', 'desk', status], `/api/officer/reports${status ? `?status=${status}` : ''}`, 'reports');
+  const list = usePaged<Report>(['reports', 'desk', status, period], `/api/officer/reports${query(period, status ? { status } : {})}`, 'reports');
+  const stats = (list.data?.pages[0] as { stats?: Stats } | undefined)?.stats;
   const action = useAction(['reports'], ['live'], ['overview']);
   const [photo, setPhoto] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<Record<number, string>>({});
@@ -88,8 +125,9 @@ export function Reports() {
 
   return (
     <div className="stack">
+      {stats && stats.total > 0 && <HazardCharts stats={stats} />}
       <div className="row">
-        <h1>Reports</h1>
+        <h2>Hazard report desk</h2>
         <span className="spacer" />
         <label className="inline">Status
           <select value={status} onChange={e => setStatus(e.target.value)}>

@@ -65,8 +65,8 @@ else
 fi
 # Hazard-photo check by a local vision model: photos never leave this server.
 set_env OLLAMA_URL http://ollama:11434
-set_env OLLAMA_VISION_MODEL moondream
-set_env OLLAMA_MODEL llama3.2:1b         # officers' report summaries (text): small enough to sit beside Moondream
+set_env OLLAMA_VISION_MODEL qwen3-vl:2b-instruct
+set_env OLLAMA_MODEL llama3.2:1b         # officers' report summaries (text): small enough to sit beside the local vision model
 # Hazard feeds (both modes): nearby PHIVOLCS/USGS earthquakes are broadcast within about a minute; rain/typhoon drafts.
 set_env FEEDS_ENABLED true
 # Real email through Resend once its key is in .env (nothing changes without it: all email stays in Mailpit).
@@ -88,10 +88,11 @@ chmod 600 .env
 echo "Settings:"; grep -E "^(APP_DEBUG|APP_URL|PUBLIC_API_URL|VITE_REVERB_PORT|VITE_REVERB_SCHEME|COMPOSE_PROFILES|MAIL_MAILER|MAIL_FROM_ADDRESS)=" .env
 echo "Building and starting EvacuAI (15-25 minutes the first time)..."
 docker compose up -d --build
-echo "Getting the AI photo-check model (about 1.7 GB, once)..."
-docker compose exec -T ollama ollama pull moondream || echo "Could not get the model now; reports still work, the AI check shows 'not available'."
+echo "Getting the local AI photo-check fallback model (about 1.9 GB, once)..."
+docker compose exec -T ollama ollama pull qwen3-vl:2b-instruct || echo "Could not get the model now; reports still work, the AI check shows 'not available'."
 # Load it now and keep it loaded, so the first report's photo check does not wait for the model to load.
-docker compose exec -T ollama ollama run --keepalive 24h moondream "Say ready." >/dev/null 2>&1 || true
+docker compose exec -T ollama ollama run --keepalive 24h qwen3-vl:2b-instruct "Say ready." >/dev/null 2>&1 || true
+docker compose exec -T ollama ollama rm moondream >/dev/null 2>&1 || true # the old photo model: free its 1.7 GB
 echo "Getting the AI summary model (about 1.3 GB, once)..."
 docker compose exec -T ollama ollama pull llama3.2:1b || echo "Could not get the summary model now; Summarize says it is not available until the next run."
 

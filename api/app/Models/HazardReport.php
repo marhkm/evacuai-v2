@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property ?int $duplicate_of the earlier report with the same photo
  * @property ?string $reporter_place match | elsewhere | unknown
  * @property ?string $reporter_place_label
- * @property ?string $ai_verdict match | no_match | unclear | unavailable
+ * @property ?string $ai_verdict match | no_match | unclear | poor_quality | unavailable
  * @property ?string $ai_note
  * @property bool $auto_verified
  * @property ?string $dismiss_reason false | other

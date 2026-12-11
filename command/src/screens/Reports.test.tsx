@@ -82,17 +82,22 @@ test('each report shows what the checks found', async () => {
     'GET /api/officer/reports': [200, { reports: [report(7, 3, {
       hazard_type: 'fire', ai_verdict: 'match', ai_note: 'Yes, flames in a hallway.', duplicate_of: 12, reporter_place: 'elsewhere',
       reporter_place_label: 'Annex 1 · Ground', reporter_flagged: true, auto_verified: true, status: 'verified',
-    }), report(8, 1, { hazard_type: 'flood', ai_verdict: 'no_match', reporter_place: 'match' }), report(9, 1, { ai_verdict: 'unavailable', reporter_place: 'unknown' })], meta: meta(1, 1) }],
+    }), report(8, 1, { hazard_type: 'flood', ai_verdict: 'no_match', reporter_place: 'match' }), report(9, 1, { ai_verdict: 'unavailable', reporter_place: 'unknown' }),
+    report(10, 1, { ai_verdict: 'unclear' }), report(11, 1, { ai_verdict: 'poor_quality' })], meta: meta(1, 1) }],
   });
   renderApp('/reports');
   const first = await row('Smoke 7');
-  for (const text of ['AI: looks like fire', 'Same photo as #12', 'Reporter was elsewhere (Annex 1 · Ground)', 'Often false', 'Auto-verified']) {
+  for (const text of ['Verified', 'Valid', 'Same photo as #12', 'Reporter was elsewhere (Annex 1 · Ground)', 'Often false', 'Auto-verified']) {
     expect(within(first).getByText(text)).toBeTruthy();
   }
-  expect(within(first).getByTitle('Yes, flames in a hallway.')).toBeTruthy(); // the AI's reason on hover
-  expect(within(await row('Smoke 8')).getByText("AI: doesn't look like flood")).toBeTruthy();
+  expect(within(first).getByText('AI: Yes, flames in a hallway.')).toBeTruthy(); // the AI's reason
+  expect(within(await row('Smoke 8')).getByText('Rejected')).toBeTruthy();
+  expect(within(await row('Smoke 8')).getByText('Invalid')).toBeTruthy();
+  expect(within(await row('Smoke 10')).getByText('Manual review')).toBeTruthy();
+  expect(within(await row('Smoke 11')).getByText('Poor image quality')).toBeTruthy();
+  expect(within(await row('Smoke 11')).getByText('Resubmission')).toBeTruthy();
   expect(within(await row('Smoke 8')).getByText('Location matches')).toBeTruthy();
-  expect(within(await row('Smoke 9')).getByText('AI: not available')).toBeTruthy();
+  expect(within(await row('Smoke 9')).getByText('AI unavailable')).toBeTruthy();
   expect(within(await row('Smoke 9')).getByText('Location unknown')).toBeTruthy();
 });
 

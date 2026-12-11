@@ -14,22 +14,39 @@ use App\Support\ReportSummary;
 use App\Support\ReportVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
+    /** The desk list, newest first, in a period (all time when no dates are given); page 1 also carries the counts. */
     public function index(Request $request): JsonResponse
     {
-        $page = HazardReport::with('reporter:id,name')
-            ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
+        $q = $request->validate([
+            'status' => ['nullable', 'string'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
+        ]);
+        $tz = config('evacuai.timezone');
+        $inPeriod = fn () => HazardReport::query()
+            ->when($q['from'] ?? null, fn ($w, $d) => $w->where('hazard_reports.created_at', '>=', Carbon::parse($d, $tz)->startOfDay()->utc()))
+            ->when($q['to'] ?? null, fn ($w, $d) => $w->where('hazard_reports.created_at', '<=', Carbon::parse($d, $tz)->endOfDay()->utc()));
+        $page = $inPeriod()->with('reporter:id,name')
+            ->when($q['status'] ?? null, fn ($w, $status) => $w->where('status', $status))
             ->latest()->latest('id')->paginate(50);
+        $count = fn (string $column) => $inPeriod()->selectRaw("coalesce({$column}, 'unchecked') as k, count(*) as n")
+            ->groupBy('k')->orderByDesc('n')->orderBy('k')->pluck('n', 'k')->map(fn ($n) => (int) $n);
         $matching = ReportClusters::reporterCounts();
         $flagged = ReportVerification::flaggedIds();
 
         return response()->json([
             'reports' => collect($page->items())->map(fn (HazardReport $r) => $this->payload($r, $matching, $flagged))->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],
+            'stats' => $page->currentPage() === 1 ? [
+                'total' => $inPeriod()->count(),
+                'by_hazard' => $count('hazard_type'), 'by_status' => $count('status'), 'by_ai' => $count('ai_verdict'),
+            ] : null,
         ]);
     }
 

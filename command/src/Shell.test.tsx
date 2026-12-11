@@ -50,7 +50,7 @@ test('shows unseen counts on SOS, Reports and Feedback', async () => {
   mockFetch({ 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/overview': overview({ sos: 1, reports: 3, feedback: 2 }) });
   renderApp('/');
   expect(await screen.findByRole('link', { name: 'SOS 1 new' })).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Reports 3 new' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Reports & analytics 3 new' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Feedback 2 new' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Alerts' })).toBeTruthy(); // no badge
 });
@@ -69,7 +69,7 @@ test('marks a tab seen when it is opened, only when it has unseen items', async 
     'POST /api/officer/seen/reports': seen,
   });
   renderApp('/reports');
-  await screen.findByRole('link', { name: 'Reports 3 new' });
+  await screen.findByRole('link', { name: 'Reports & analytics 3 new' });
   await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
   expect(fetch.mock.calls.some(([url]) => url === '/api/officer/seen/feedback')).toBe(false);
 });

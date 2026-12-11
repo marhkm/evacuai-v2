@@ -42,12 +42,12 @@ return [
         'gemini' => [
             'url' => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
             'key' => env('GEMINI_API_KEY'),
-            'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+            'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         ],
         'groq' => [
             'url' => 'https://api.groq.com/openai/v1/chat/completions',
             'key' => env('GROQ_API_KEY'),
-            'model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+            'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
         ],
         'ollama' => [ // local model, docker compose --profile ai-local
             'url' => env('OLLAMA_URL') ? rtrim((string) env('OLLAMA_URL'), '/').'/v1/chat/completions' : null,
@@ -56,10 +56,25 @@ return [
         ],
     ],
 
-    // Local vision model for the hazard-photo check (Moondream via Ollama): photos never leave the server.
+    // Hazard-photo check: cloud vision models first (much better at photos), tried in this order; any without a key is
+    // skipped. Report photos are sent to these providers when a key is set. The local model below is the last fallback.
+    'vision' => [
+        'gemini' => [
+            'url' => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+            'key' => env('GEMINI_API_KEY'),
+            'model' => env('GEMINI_VISION_MODEL', 'gemini-3.6-flash'),
+        ],
+        'groq' => [
+            'url' => 'https://api.groq.com/openai/v1/chat/completions',
+            'key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.6-27b'), // Llama 4 Scout was shut down on Groq (2026-07-17)
+        ],
+    ],
+
+    // Local vision model, the photo check's fallback (Ollama, on this server).
     'ollama' => [
         'base' => env('OLLAMA_URL') ? rtrim((string) env('OLLAMA_URL'), '/') : null,
-        'vision_model' => env('OLLAMA_VISION_MODEL', 'moondream'),
+        'vision_model' => env('OLLAMA_VISION_MODEL', 'qwen3-vl:2b-instruct'),
     ],
 
     // Microsoft 365 sign-in (slice 8): only accounts from this Entra tenant (UCLM's) are accepted.

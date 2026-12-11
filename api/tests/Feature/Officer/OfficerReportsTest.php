@@ -85,3 +85,19 @@ it('summarizes with the server\'s own small model when only the local AI is set 
     Http::assertSent(fn (Request $req) => $req['model'] === 'llama3.2:1b');
     expect(file_get_contents(base_path('../scripts/setup-test-server.sh')))->toContain('ollama pull llama3.2:1b');
 });
+
+it('narrows the desk to a period and counts its reports by hazard, status and AI check', function () {
+    $tz = config('evacuai.timezone');
+    smokeReport(['ai_verdict' => 'match'])->forceFill(['created_at' => now($tz)->setDate(2026, 6, 15)->setTime(23, 30)->utc()])->save();
+    smokeReport(['ai_verdict' => 'poor_quality', 'hazard_type' => 'earthquake'])->forceFill(['created_at' => now($tz)->setDate(2026, 6, 2)->utc()])->save();
+    smokeReport()->forceFill(['created_at' => now($tz)->setDate(2026, 7, 1)->utc()])->save();
+
+    $this->getJson('/api/officer/reports')->assertOk()->assertJsonCount(3, 'reports')->assertJsonPath('stats.total', 3);
+    $this->getJson('/api/officer/reports?from=2026-06-01&to=2026-06-15')->assertOk()
+        ->assertJsonCount(2, 'reports')
+        ->assertJsonPath('stats.total', 2)
+        ->assertJsonPath('stats.by_hazard', ['earthquake' => 1, 'fire' => 1])
+        ->assertJsonPath('stats.by_status.pending', 2)
+        ->assertJsonPath('stats.by_ai', ['match' => 1, 'poor_quality' => 1]);
+    $this->getJson('/api/officer/reports?from=2026-06-02&to=2026-06-01')->assertUnprocessable();
+});

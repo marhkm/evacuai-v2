@@ -93,14 +93,14 @@ services:
     ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
     restart: unless-stopped
 
-  ollama: # optional local AI (hazard-photo check, Moondream ~1.7 GB): docker compose --profile ai-local up, then set OLLAMA_URL
+  ollama: # optional local AI (hazard-photo check, Qwen3-VL 2B ~1.9 GB): docker compose --profile ai-local up, then set OLLAMA_URL
     image: ollama/ollama:latest
     profiles: [ai-local]
     volumes: [ollama:/root/.ollama]
     mem_limit: 3g # leaves the rest of an 8 GB server to EvacuAI
     cpus: 1.5 # on a 2-core server the API, Command Center and live updates always keep half a core while the AI works
     environment:
-      OLLAMA_MAX_LOADED_MODELS: 1 # photo check (Moondream) and summaries (llama3.2:1b) take turns inside the 3 GB
+      OLLAMA_MAX_LOADED_MODELS: 1 # photo check (Qwen3-VL 2B) and summaries (llama3.2:1b) take turns inside the 3 GB
     restart: unless-stopped
 
   caddy: # optional HTTPS for a server with a domain: docker compose --profile https up -d (set EVACUAI_DOMAIN)

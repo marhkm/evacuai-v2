@@ -17,13 +17,12 @@ type Overview = {
 export const SCREENS = [
   { path: '/', label: 'Live Ops', key: 'l' },
   { path: '/alerts', label: 'Alerts', key: 'a' },
-  { path: '/reports', label: 'Reports', key: 'r' },
+  { path: '/reports', label: 'Reports & analytics', key: 'r' },
   { path: '/paths', label: 'Paths', key: 'p' },
   { path: '/sos', label: 'SOS', key: 's' },
   { path: '/safety', label: 'Safety', key: 'y' },
   { path: '/replay', label: 'Replay', key: 'e' },
   { path: '/feedback', label: 'Feedback', key: 'f' },
-  { path: '/analytics', label: 'Evac Reports', key: 'n' },
 ];
 
 // Screens with a "new" badge, and the tab name the server stamps when the officer opens them.

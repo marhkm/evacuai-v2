@@ -202,8 +202,16 @@ tr.drill-row td:first-child { box-shadow: inset 4px 0 var(--evac-info); }
 .feed-item .badge { justify-self: start; }
 .signals { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .signals .chip { font-size: 12px; }
-.chip.ai-match, .chip.place-match { background: var(--evac-safe-tint, #12392a); }
-.chip.ai-no_match, .chip.place-elsewhere { background: var(--evac-warning-tint, #3d3212); }
+.chip.place-match { background: var(--evac-safe-tint, #12392a); }
+.chip.place-elsewhere { background: var(--evac-warning-tint, #3d3212); }
+/* AI photo check: title, status pill, meaning (Verified / Rejected / Pending review / Poor image quality) */
+.photo-check { max-width: 420px; margin: 6px 0; padding: 8px 12px; border: 1px solid var(--evac-line); border-radius: 10px; background: var(--evac-surface); }
+.photo-check p { margin: 2px 0 0; font-size: 14px; }
+.photo-check .pill-status { padding: 1px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.photo-check.match .pill-status { color: #2bd48f; background: #12392a; }
+.photo-check.no_match .pill-status { color: #ff6b6b; background: #3a1418; }
+.photo-check.unclear .pill-status { color: #ff9f43; background: #3a2412; }
+.photo-check.poor_quality .pill-status, .photo-check.unavailable .pill-status { color: var(--evac-ink); background: var(--evac-surface3); }
 
 /* Evac Reports: hand-drawn SVG charts, and a print layout for "Save as PDF" */
 .chart { margin: 0; display: grid; gap: 8px; }

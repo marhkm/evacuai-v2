@@ -425,3 +425,55 @@ describe('the photo check never holds up alerts', function () {
             ->and($job->deleteWhenMissingModels)->toBeTrue();
     });
 });
+
+describe('cloud photo check first: Gemini, then Groq, then the local model (round 5)', function () {
+    beforeEach(function () {
+        Queue::fake();
+        config([
+            'services.vision.gemini.key' => 'g', 'services.vision.groq.key' => 'q',
+            'services.ollama.base' => 'http://ollama:11434', 'services.ollama.vision_model' => 'qwen3-vl:2b-instruct',
+        ]);
+    });
+
+    $chat = fn (string $text) => Http::response(['choices' => [['message' => ['content' => $text]]]]);
+
+    it('asks Gemini with the photo, and stops there when it answers', function () use ($chat) {
+        Http::fake(['generativelanguage.googleapis.com/*' => $chat('VERIFIED - flames and smoke in a hallway.'), '*' => Http::response([], 500)]);
+
+        sendReport(1)->assertCreated();
+        expect(HazardReport::sole())->ai_verdict->toBe('match')->ai_note->toContain('flames');
+        Http::assertSent(function ($req) {
+            $parts = $req['messages'][0]['content'] ?? [];
+
+            return str_contains($req->url(), 'generativelanguage') && $req['model'] === 'gemini-3.6-flash'
+                && str_contains($parts[0]['text'] ?? '', 'fire or smoke')
+                && str_starts_with($parts[1]['image_url']['url'] ?? '', 'data:image/jpeg;base64,');
+        });
+        Http::assertNotSent(fn ($req) => str_contains($req->url(), 'groq') || str_contains($req->url(), 'ollama'));
+    });
+
+    it('falls back to Groq, then to the local model', function () {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([], 503),
+            'api.groq.com/*' => Http::sequence()->push(['choices' => [['message' => ['content' => '<think>hmm</think>REJECTED - an empty classroom.']]]])->pushStatus(500),
+            'ollama:11434/*' => Http::response(['response' => 'UNCLEAR - too far away to tell.']),
+        ]);
+
+        expect(ReportPhotoCheck::askBytes('fire', 'x', 20))->toBe(['no_match', 'REJECTED - an empty classroom.']);
+        expect(ReportPhotoCheck::askBytes('fire', 'x', 20)[0])->toBe('unclear'); // Gemini and Groq both down: local
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'api.groq.com') && $req['model'] === 'qwen/qwen3.6-27b');
+    });
+
+    it('asks for a clearer photo when it is too poor to judge, unless sent anyway', function () use ($chat) {
+        Http::fake(['generativelanguage.googleapis.com/*' => $chat('POOR - the photo is blurry and dark.')]);
+
+        sendReport(1)->assertUnprocessable()->assertJsonPath('reason', 'photo_rejected')
+            ->assertJsonPath('errors.photo.0', 'The photo is too blurry, dark or cut off to check. Take a clearer photo, or send it anyway for a safety officer to check.');
+        sendReport(1, ['send_anyway' => '1'])->assertCreated();
+        expect(HazardReport::sole())->ai_verdict->toBe('poor_quality')->status->toBe('pending');
+    });
+
+    it('checks the photo of a flood by the report count only, as before', function () {
+        expect(ReportPhotoCheck::applies('flood'))->toBeFalse()->and(ReportPhotoCheck::applies('fire'))->toBeTrue();
+    });
+});

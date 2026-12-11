@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { api } from '../api';
 import { useMe } from '../auth';
+import { query, type Period } from '../period';
 import { Evaluations } from './Evaluations';
 import type { AlertOption } from './Safety';
 
@@ -119,11 +120,6 @@ function Columns({ rows, unit, max, color }: { rows: { label: string; title: str
   );
 }
 
-type Mode = 'all' | 'month' | 'year' | 'range';
-const pad = (n: number) => String(n).padStart(2, '0');
-const today = new Date();
-const thisMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
-const YEARS = Array.from({ length: 6 }, (_, i) => String(today.getFullYear() - i));
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' }) : '–');
 const fullDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' }) : '–');
 const mean = (xs: (number | null)[]) => {
@@ -131,30 +127,12 @@ const mean = (xs: (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
-/** The period as from/to dates (Manila days); all time sends neither. */
-function range(mode: Mode, month: string, year: string, from: string, to: string): { from?: string; to?: string } {
-  if (mode === 'month' && month) {
-    const [y, m] = month.split('-').map(Number);
-    return { from: `${month}-01`, to: `${month}-${pad(new Date(y, m, 0).getDate())}` };
-  }
-  if (mode === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
-  if (mode === 'range') return { ...(from ? { from } : {}), ...(to ? { to } : {}) };
-  return {};
-}
-
 /** Reports: every alert and drill in a period (all time by default) with charts, each alert's full report, and downloads. */
-export function Analytics() {
+export function Analytics({ period }: { period: Period }) {
   const me = useMe();
   const [alertId, setAlertId] = useState<number | null>(null);
-  const [mode, setMode] = useState<Mode>('all');
-  const [month, setMonth] = useState(thisMonth);
-  const [year, setYear] = useState(YEARS[0]);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const period = range(mode, month, year, from, to);
-  const badRange = !!(period.from && period.to && period.from > period.to);
-  const params = new URLSearchParams({ ...period, ...(alertId ? { alert: String(alertId) } : {}) }).toString();
-  const q = useQuery({ queryKey: ['analytics', params], queryFn: () => api<Data>(`/api/officer/analytics${params ? `?${params}` : ''}`), enabled: !badRange });
+  const params = query(period, alertId ? { alert: String(alertId) } : {});
+  const q = useQuery({ queryKey: ['analytics', params], queryFn: () => api<Data>(`/api/officer/analytics${params}`) });
   const d = q.data;
   const id = d?.alert?.id ?? null;
   const h = d?.history ?? [];
@@ -162,29 +140,6 @@ export function Analytics() {
 
   return (
     <div className="stack analytics">
-      <div className="row">
-        <h1>Evacuation reports</h1>
-        <span className="spacer" />
-        <label className="inline no-print">Period
-          <select value={mode} onChange={e => { setMode(e.target.value as Mode); setAlertId(null); }}>
-            <option value="all">All time</option>
-            <option value="month">Month</option>
-            <option value="year">Year</option>
-            <option value="range">Date range</option>
-          </select>
-        </label>
-        {mode === 'month' && <label className="inline no-print">Month <input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>}
-        {mode === 'year' && (
-          <label className="inline no-print">Year
-            <select value={year} onChange={e => setYear(e.target.value)}>{YEARS.map(y => <option key={y}>{y}</option>)}</select>
-          </label>
-        )}
-        {mode === 'range' && <>
-          <label className="inline no-print">From <input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label>
-          <label className="inline no-print">To <input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label>
-        </>}
-      </div>
-      {badRange && <p className="banner danger" role="alert">The start date is after the end date.</p>}
       <section className="row no-print" aria-label="Download reports">
         {id && <a className="button" href={`/api/officer/alerts/${id}/report.csv`} download>Evacuation report (CSV)</a>}
         {id && <a className="button" href={`/api/officer/alerts/${id}/sos-incidents.csv`} download>SOS incident report (CSV)</a>}

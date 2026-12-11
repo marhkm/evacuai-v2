@@ -96,11 +96,11 @@ test('a background check that fails once keeps the page open (a slow server is n
     'GET /api/officer/reports': [200, { reports: [], meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 } }],
   });
   const { client } = renderApp('/reports');
-  expect(await screen.findByRole('heading', { name: 'Reports' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Reports & analytics' })).toBeTruthy();
 
   up = false;
   await client.refetchQueries({ queryKey: ['me'] });
   await waitFor(() => expect(client.getQueryState(['me'])?.status).toBe('error'));
   expect(screen.queryByText(/Can't reach the server/)).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Reports' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Reports & analytics' })).toBeTruthy();
 });

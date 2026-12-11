@@ -73,8 +73,9 @@ class HazardReportController extends Controller
         $duplicate = self::duplicateOf($photo['hash']);
         [$verdict, $note] = [null, null];
         if ($duplicate === null && ReportPhotoCheck::applies($data['hazard_type'])) {
+            // The cloud models answer many at once; the local fallback one at a time.
             $lock = Cache::lock('ollama-submit', ReportPhotoCheck::SUBMIT_TIMEOUT + 5);
-            if ($lock->get()) {
+            if (ReportPhotoCheck::cloud() !== [] || $lock->get()) {
                 try {
                     [$verdict, $note] = ReportPhotoCheck::ask($data['hazard_type'], $photo['path'], ReportPhotoCheck::SUBMIT_TIMEOUT);
                 } finally {
@@ -82,13 +83,15 @@ class HazardReportController extends Controller
                 }
             }
         }
-        if ($verdict === 'no_match' && ! ($data['send_anyway'] ?? false)) {
+        if (in_array($verdict, ['no_match', 'poor_quality'], true) && ! ($data['send_anyway'] ?? false)) {
             Storage::disk('local')->delete($photo['path']);
-            $message = "The photo doesn't seem to show ".ReportPhotoCheck::words($data['hazard_type']).'. Take a new photo, or send it anyway for a safety officer to check.';
+            $message = $verdict === 'poor_quality'
+                ? 'The photo is too blurry, dark or cut off to check. Take a clearer photo, or send it anyway for a safety officer to check.'
+                : "The photo doesn't seem to show ".ReportPhotoCheck::words($data['hazard_type']).'. Take a new photo, or send it anyway for a safety officer to check.';
 
             return response()->json(['message' => $message, 'reason' => 'photo_rejected', 'ai_note' => $note, 'errors' => ['photo' => [$message]]], 422);
         }
-        $checked = in_array($verdict, ['match', 'no_match', 'unclear'], true);
+        $checked = in_array($verdict, ['match', 'no_match', 'unclear', 'poor_quality'], true);
 
         $user = $request->user();
         $report = HazardReport::create(Arr::except($data, ['photo', 'taken_at', 'at_building', 'at_level', 'send_anyway']) + [
