@@ -29,7 +29,7 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
 
   async function toggleScan() {
     if (mode === 'scan') return setMode('none');
-    if (!permission?.granted && !(await requestPermission()).granted) return setError('Camera permission is needed to scan stickers. You can pick your room instead.');
+    if (!permission?.granted && !(await requestPermission()).granted) return setError('Camera permission is needed to scan the QR sticker. You can pick your room instead.');
     setMode('scan');
   }
 
@@ -37,7 +37,7 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
     if (!snapshot || mode !== 'scan') return;
     const qr = parseQr(data);
     const node = qr ? nodeForQr(snapshot, qr) : null;
-    if (!node) return setError('That is not an EvacuAI sticker (or it is out of date). Try another one or pick your room.');
+    if (!node) return setError('That is not an EvacuAI QR sticker (or it is out of date). Try another one or pick your room.');
     setError(null);
     setMode('none');
     onNode(node);

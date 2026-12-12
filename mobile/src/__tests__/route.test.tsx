@@ -110,8 +110,8 @@ test('a room picked earlier today is still the starting point after the app rest
 test('a QR scan sets an exact starting point', async () => {
   alerts = [activeAlert('fire')];
   await open();
+  expect(await screen.findByText(/Scanning it shares your exact location/)).toBeTruthy();
   await fireEvent.press(await screen.findByRole('link', { name: 'Scan QR sticker' }));
-  expect(screen.getByText(/Scanning it shares your exact location/)).toBeTruthy();
   expect(await screen.findByText('Start at S2')).toBeTruthy();
   expect(screen.getByText(/scanned/i)).toBeTruthy();
 });

@@ -139,7 +139,7 @@ export default function RouteScreen() {
       {live && hazard && result && !result.ok ? (
         <Message text={result.reason === 'no_safe_route'
           ? 'No safe way out found from here. Stay where you are if it is safe, call for help, and follow safety officers.'
-          : 'That spot is not on the current map. Scan another sticker or pick your room.'} />
+          : 'That spot is not on the current map. Scan another QR sticker or pick your room.'} />
       ) : null}
 
       {route && snapshot ? (
