@@ -12,14 +12,17 @@ import { nodeForQr, parseQr } from '@/lib/estimator';
  * "Pick my room" (building → floor → room) as the main action, with scanning a QR sticker as an optional extra:
  * nobody should have to aim a camera in an emergency. Without onRoom (check-in) the scan is the main action.
  */
-export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR sticker', hint = 'Find the EvacuAI QR sticker by the door of your room. Scanning it shares your exact location.' }: {
+export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR sticker', hint = 'Find the EvacuAI QR sticker by the door of your room. Scanning it shares your exact location.', open, onCancel }: {
   snapshot: CampusSnapshot | null;
   onNode: (node: CampusNode) => void;
   onRoom?: (roomId: string) => void;
   scanLabel?: string;
   hint?: string;
+  /** Start with the room picker open (the Change flow); its button then reads "Cancel" and calls onCancel. */
+  open?: boolean;
+  onCancel?: () => void;
 }) {
-  const [mode, setMode] = useState<'none' | 'pick' | 'scan'>('none');
+  const [mode, setMode] = useState<'none' | 'pick' | 'scan'>(open ? 'pick' : 'none');
   const [pick, setPick] = useState<{ building?: string; level?: number }>({});
   const [error, setError] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -43,7 +46,8 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
     onNode(node);
   }
 
-  const building = snapshot?.buildings.find(b => b.id === pick.building) ?? snapshot?.buildings[0];
+  // Never guess the building: with several, the user taps one first. A lone building leaves nothing to guess.
+  const building = snapshot?.buildings.find(b => b.id === pick.building) ?? (snapshot?.buildings.length === 1 ? snapshot.buildings[0] : undefined);
   const rooms = snapshot && building && pick.level !== undefined
     ? snapshot.rooms.filter(r => r.building === building.id && r.level === pick.level && r.type !== 'corridor') : [];
 
@@ -53,8 +57,8 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
         <>
           {/* One method at a time: choosing a room turns the QR scan off, and scanning hides the room picker. */}
           {mode !== 'scan' ? (
-            <Button label={mode === 'pick' ? 'Cancel room pick' : 'Pick my room'} variant={mode === 'pick' ? 'secondary' : 'primary'}
-              onPress={() => setMode(m => (m === 'pick' ? 'none' : 'pick'))} />
+            <Button label={mode === 'pick' ? (open ? 'Cancel' : 'Cancel room pick') : 'Pick my room'} variant={mode === 'pick' ? 'secondary' : 'primary'}
+              onPress={() => { if (mode === 'pick' && open) onCancel?.(); setMode(m => (m === 'pick' ? 'none' : 'pick')); }} />
           ) : null}
           {mode !== 'pick' ? <Link label={mode === 'scan' ? 'Close scanner' : scanLabel} onPress={toggleScan} /> : null}
         </>

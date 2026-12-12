@@ -214,3 +214,48 @@ describe('flood routes explain themselves', () => {
     expect(screen.queryByText(/m to safety/)).toBeNull();
   });
 });
+
+describe('the starting point is never guessed, and can be changed', () => {
+  async function pickRoom(floor: string, room: string) {
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pick my room' }));
+    await fireEvent.press(await screen.findByRole('button', { name: floor }));
+    await fireEvent.press(screen.getByRole('button', { name: room }));
+  }
+
+  test('with no class and no saved pick, no starting point is shown and the picker has no building pre-selected', async () => {
+    snapshot.buildings.push({ ...snapshot.buildings[0], id: 'ANNEX', name: 'Annex' }); // more than one building: nothing to guess from
+    await open();
+    expect(await screen.findByText(/Where are you\?/)).toBeTruthy();
+    expect(screen.queryByText(/Starting from/)).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pick my room' }));
+    for (const name of ['Demo Building', 'Annex'])
+      expect((await screen.findByRole('button', { name })).props.accessibilityState.selected).toBe(false);
+  });
+
+  test('the starting point shows a Change button that replaces it', async () => {
+    alerts = [activeAlert('fire')];
+    await open();
+    await pickRoom('Ground', 'R101');
+    expect(await screen.findByText(/Starting from R101/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'Second' }))[0]); // the picker's chip comes before the floor-plan chips
+    await fireEvent.press(screen.getByRole('button', { name: 'R201' }));
+    expect(await screen.findByText(/Starting from R201/)).toBeTruthy();
+  });
+
+  test('cancelling Change keeps the previous starting point', async () => {
+    alerts = [activeAlert('fire')];
+    await open();
+    await pickRoom('Ground', 'R101');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Change' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText(/Starting from R101/)).toBeTruthy();
+  });
+
+  test('a saved pick from earlier today says when it was set', async () => {
+    const at = Math.max(new Date().setHours(0, 0, 0, 0), Date.now() - 3 * 3600_000);
+    mockMem.set('whereabouts', JSON.stringify({ roomId: 'DEMO/1/R101', building: 'DEMO', floor: 1, source: 'manual', confidence: 'exact', at }));
+    await open();
+    expect(await screen.findByText(/you picked it at \d{1,2}:\d{2}/)).toBeTruthy();
+  });
+});

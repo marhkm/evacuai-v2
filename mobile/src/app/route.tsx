@@ -7,7 +7,7 @@ import { Text, View } from 'react-native';
 import { Chips, Section } from '@/components/Chips';
 import { FloorPlan } from '@/components/FloorPlan';
 import { LocationChooser } from '@/components/LocationChooser';
-import { Message, Screen } from '@/components/ui';
+import { Button, Message, Screen } from '@/components/ui';
 import { fonts, makeStyles } from '@/theme';
 import { useAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
@@ -30,6 +30,7 @@ export default function RouteScreen() {
   const [chosenHazard, setChosenHazard] = useState<Hazard | null>(null);
   const [estimate, setEstimate] = useState<Estimate | null>(() => lastEstimate());
   const [viewLevel, setViewLevel] = useState<number | null>(null);
+  const [changing, setChanging] = useState(false); // the Change button opened the picker over the current start
   const [now, setNow] = useState(() => Date.now()); // drives the 10-minute confidence decay
 
   useEffect(() => {
@@ -101,10 +102,12 @@ export default function RouteScreen() {
 
   function locate(obs: Observation) {
     setViewLevel(null);
+    setChanging(false);
     setEstimate(updateWhereabouts(obs, token, alertActive));
   }
 
-  const sourceText = live && { qr: 'scanned sticker', manual: 'you picked it', schedule: 'from your class schedule', barometer: 'floor change detected', gps: 'GPS' }[live.source];
+  const time = live ? new Date(live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  const sourceText = live && { qr: `scanned sticker at ${time}`, manual: `you picked it at ${time}`, schedule: 'from your class schedule', barometer: 'floor change detected', gps: 'GPS' }[live.source];
 
   return (
     <Screen title="Evacuation route">
@@ -121,20 +124,24 @@ export default function RouteScreen() {
       )}
 
       {live && originNode ? (
+        <>
         <Text style={styles.where}>
           Starting from {snapshot?.rooms.find(r => r.id === originNode.room_id)?.name ?? originNode.name ?? originNode.id.split('/').pop()} ({sourceText})
           {live.source === 'schedule' || live.source === 'barometer' ? '. Not there? Pick your room below.' : ''}
         </Text>
+        {!changing ? <Button label="Change" variant="secondary" onPress={() => setChanging(true)} /> : null}
+        </>
       ) : (
         <Text style={styles.where}>Where are you? Pick your room, or scan the QR sticker in your room to share your exact location.</Text>
       )}
 
-      <LocationChooser snapshot={snapshot}
+      {/* A start we guessed (class schedule, barometer) keeps the picker in view ("Not there? Pick your room below"). */}
+      {!(live && originNode) || changing || live.source === 'schedule' || live.source === 'barometer' ? <LocationChooser key={String(changing)} snapshot={snapshot} open={changing} onCancel={() => setChanging(false)}
         onNode={n => locate({ source: 'qr', nodeId: n.id, building: n.building, floor: n.level })}
         onRoom={id => {
           const room = snapshot!.rooms.find(r => r.id === id)!;
           locate({ source: 'manual', roomId: id, building: room.building, floor: room.level });
-        }} />
+        }} /> : null}
 
       {live && hazard && result && !result.ok ? (
         <Message text={result.reason === 'no_safe_route'
