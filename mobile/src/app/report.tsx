@@ -30,7 +30,7 @@ export default function Report() {
   const [snapshot, setSnapshot] = useState<CampusSnapshot | null>(null);
   const [hazard, setHazard] = useState<string | null>(null);
   // A scanned QR sticker (/q/<id>) arrives as params and overrides the first-building default.
-  const p = useLocalSearchParams<{ building?: string; level?: string; room?: string; node?: string; unknown?: string }>();
+  const p = useLocalSearchParams<{ building?: string; level?: string; room?: string; node?: string; unknown?: 'load' | '1' }>();
   const [buildingId, setBuildingId] = useState<string | null>(p.building ?? null);
   const [level, setLevel] = useState<number | null>(p.level ? Number(p.level) : null);
   const [roomId, setRoomId] = useState<string | null>(p.room ?? null);
@@ -107,7 +107,7 @@ export default function Report() {
 
   return (
     <Screen title="Report a hazard">
-      <Message text={p.unknown ? 'Sticker not recognised (or out of date). Choose the place below.' : null} kind="info" />
+      <Message text={p.unknown === 'load' ? "Couldn't load the campus map. Choose the place below." : p.unknown ? 'Sticker not recognised (or out of date). Choose the place below.' : null} kind="info" />
       <LocationChooser snapshot={snapshot} hint="Scan the QR sticker by the door to fill in the place." onNode={n => {
         const q = reportPlace(n);
         setBuildingId(q.building); setLevel(Number(q.level)); setRoomId(q.room ?? null); setOutdoorId(q.node ?? null);

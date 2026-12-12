@@ -1,4 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 
 import { nodeForQr, reportPlace } from '@/lib/estimator';
 import { rememberAfterSignIn } from '@/lib/afterSignIn';
@@ -11,12 +12,11 @@ export default function Sticker() {
   const { state } = useAuth();
   const { snapshot, error } = useCampus();
 
+  useEffect(() => { if (state.status === 'signedOut') rememberAfterSignIn(`/q/${id}`); }, [state.status, id]);
+
   if (state.status === 'loading') return null;
-  if (state.status === 'signedOut') {
-    rememberAfterSignIn(`/q/${id}`);
-    return <Redirect href="/login" />;
-  }
+  if (state.status === 'signedOut') return <Redirect href="/login" />;
   if (!snapshot && !error) return null;
   const node = snapshot ? nodeForQr(snapshot, String(id)) : null;
-  return <Redirect href={{ pathname: '/report', params: node ? reportPlace(node) : { unknown: '1' } }} />;
+  return <Redirect href={{ pathname: '/report', params: node ? reportPlace(node) : { unknown: snapshot ? '1' : 'load' } }} />;
 }

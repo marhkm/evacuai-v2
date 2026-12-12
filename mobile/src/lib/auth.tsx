@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 
 import { ApiError, api, setServerUrl } from '@/lib/api';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { storage } from '@/lib/storage';
 import { forgetWhereabouts } from '@/lib/whereabouts';
 
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) await api('/api/auth/logout', { method: 'POST', token }).catch(() => undefined);
     await Promise.all([storage.remove('token'), storage.remove('user')]);
     forgetWhereabouts();
+    takeAfterSignIn(); // a stale sticker target must not leak into the next sign-in
     setState({ status: 'signedOut' });
   }, []);
 
