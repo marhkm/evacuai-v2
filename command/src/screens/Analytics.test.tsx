@@ -42,7 +42,7 @@ const overview: FetchTable = { 'GET /api/officer/analytics': [200, {
 }] };
 
 test('shows recent activity under the charts', async () => {
-  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity': [200, { activity: [
+  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity?limit=50': [200, { activity: [
     { id: 2, type: 'sos_sent', label: 'SOS sent', who: 'Juan Cruz', at: '2026-12-03T08:05:00+08:00', sos_id: 3 },
     { id: 1, type: 'checked_in', label: 'Checked in: safe', who: 'Mia Reyes', at: '2026-12-03T08:01:00+08:00' },
   ] }] });
@@ -54,7 +54,22 @@ test('shows recent activity under the charts', async () => {
 });
 
 test('says No activity yet when the log is empty', async () => {
-  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity': [200, { activity: [] }] });
+  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity?limit=50': [200, { activity: [] }] });
   renderApp('/analytics');
   expect(await screen.findByText('No activity yet')).toBeTruthy();
+});
+
+test('shows recent activity even when the period has no alerts', async () => {
+  mockFetch({ ...base, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }],
+    'GET /api/officer/analytics': [200, { alert: null, alerts: [], summary: null, timeline: [], incidents: [], history: [] }],
+    'GET /api/officer/activity?limit=50': [200, { activity: [{ id: 1, type: 'checked_in', label: 'Checked in: safe', who: 'Mia Reyes', at: '2026-12-03T08:01:00+08:00' }] }] });
+  renderApp('/analytics');
+  expect(await screen.findByText('Checked in: safe')).toBeTruthy();
+});
+
+test('says so when recent activity cannot load', async () => {
+  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }],
+    'GET /api/officer/activity?limit=50': [422, { message: 'x' }] });
+  renderApp('/analytics');
+  expect(await screen.findByText(/Can't load recent activity/)).toBeTruthy();
 });

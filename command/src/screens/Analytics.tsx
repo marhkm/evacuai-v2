@@ -130,11 +130,13 @@ type Activity = { id: number; type: string; label: string; who: string; at: stri
 
 /** The latest tracking events (SOS, messages, check-ins, reports). Names only, never emails or IPs. */
 function RecentActivity() {
-  const q = useQuery({ queryKey: ['activity'], queryFn: () => api<{ activity: Activity[] }>('/api/officer/activity') });
+  const q = useQuery({ queryKey: ['activity'], queryFn: () => api<{ activity: Activity[] }>('/api/officer/activity?limit=50') });
   const rows = q.data?.activity;
   return (
     <section className="card stack" aria-labelledby="activity-h">
       <h2 id="activity-h">Recent activity</h2>
+      <p className="muted">Latest 50 events, all periods</p>
+      {q.error && <p className="banner danger" role="alert">Can't load recent activity. <button onClick={() => q.refetch()}>Retry</button></p>}
       {rows?.length === 0 && <p className="muted">No activity yet</p>}
       {rows?.map(a => {
         const body = <><strong>{a.label}</strong><span className="muted">{a.who} · {new Date(a.at).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' })}</span></>;
@@ -187,7 +189,6 @@ export function Analytics({ period }: { period: Period }) {
                 <h3>Average SOS response</h3>
                 <Bars rows={h.map(x => ({ label: x.label, value: x.sos_response_seconds }))} unit={secs} />
               </section>
-              <RecentActivity />
               <section className="card stack" aria-labelledby="all-h">
                 <h2 id="all-h">All reports ({h.length})</h2>
                 <table>
@@ -263,6 +264,7 @@ export function Analytics({ period }: { period: Period }) {
           </section>
         </>
       )}
+      <RecentActivity />
     </div>
   );
 }
