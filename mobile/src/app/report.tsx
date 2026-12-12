@@ -1,16 +1,18 @@
 import { displayName } from '@evacuai/campus-view';
 import type { CampusSnapshot } from '@evacuai/routing';
 import * as ImagePicker from 'expo-image-picker';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { Chips, Section } from '@/components/Chips';
+import { LocationChooser } from '@/components/LocationChooser';
 import { Button, Field, Message, Screen } from '@/components/ui';
 import { makeStyles } from '@/theme';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { loadSnapshot } from '@/lib/campus';
+import { reportPlace } from '@/lib/estimator';
 import { uploadFile } from '@/lib/uploadFile';
 import { lastEstimate } from '@/lib/whereabouts';
 
@@ -27,10 +29,12 @@ export default function Report() {
   const { state, token } = useAuth();
   const [snapshot, setSnapshot] = useState<CampusSnapshot | null>(null);
   const [hazard, setHazard] = useState<string | null>(null);
-  const [buildingId, setBuildingId] = useState<string | null>(null);
-  const [level, setLevel] = useState<number | null>(null);
-  const [roomId, setRoomId] = useState<string | null>(null);
-  const [outdoorId, setOutdoorId] = useState<string | null>(null); // an open ground or safe zone instead of a floor
+  // A scanned QR sticker (/q/<id>) arrives as params and overrides the first-building default.
+  const p = useLocalSearchParams<{ building?: string; level?: string; room?: string; node?: string; unknown?: string }>();
+  const [buildingId, setBuildingId] = useState<string | null>(p.building ?? null);
+  const [level, setLevel] = useState<number | null>(p.level ? Number(p.level) : null);
+  const [roomId, setRoomId] = useState<string | null>(p.room ?? null);
+  const [outdoorId, setOutdoorId] = useState<string | null>(p.node ?? null); // an open ground or safe zone instead of a floor
   const [description, setDescription] = useState('');
   const [error, setError] = useState<ApiError | string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -103,6 +107,11 @@ export default function Report() {
 
   return (
     <Screen title="Report a hazard">
+      <Message text={p.unknown ? 'Sticker not recognised (or out of date). Choose the place below.' : null} kind="info" />
+      <LocationChooser snapshot={snapshot} hint="Scan the QR sticker by the door to fill in the place." onNode={n => {
+        const q = reportPlace(n);
+        setBuildingId(q.building); setLevel(Number(q.level)); setRoomId(q.room ?? null); setOutdoorId(q.node ?? null);
+      }} />
       <Section label="What is it?">
         <Chips items={HAZARDS} active={hazard} onSelect={setHazard} tone="danger" />
       </Section>

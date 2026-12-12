@@ -75,3 +75,9 @@ export function parseQr(data: string): string | null {
 export function nodeForQr(snap: CampusSnapshot, qrId: string): CampusNode | null {
   return snap.nodes.find(n => n.qr_id === qrId) ?? null;
 }
+
+/** The report form's place fields for a scanned node: an open ground is a node_id, anything else a building + floor (+ room). */
+export function reportPlace(n: CampusNode): { building: string; level: string; room?: string; node?: string } {
+  const place = { building: n.building ?? '', level: String(n.level ?? '') };
+  return n.type === 'assembly_point' ? { ...place, node: n.id } : n.room_id ? { ...place, room: n.room_id } : place;
+}

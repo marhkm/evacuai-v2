@@ -35,6 +35,7 @@
                 <img src="{{ $s['image'] }}" alt="QR code {{ $s['qr'] }}">
                 <div class="qr-label">{{ $s['label'] }}</div>
                 <div class="qr-code">EvacuAI · {{ $s['qr'] }}</div>
+                <div class="qr-code">Scan to report a hazard or find your way out</div>
             </div>
         @endforeach
     </div>

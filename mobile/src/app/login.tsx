@@ -5,6 +5,7 @@ import { SocialButtons } from '@/components/SocialButtons';
 import { ServerSetting } from '@/components/ServerSetting';
 import { Button, Field, Link, Message, Screen } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { DEVICE_NAME, useAuth, type User } from '@/lib/auth';
 
 export default function Login() {
@@ -22,7 +23,7 @@ export default function Login() {
         method: 'POST', body: { email: email.trim(), password, device_name: DEVICE_NAME },
       });
       await signIn(res.token, res.user);
-      router.replace('/');
+      router.replace((takeAfterSignIn() ?? '/') as '/');
     } catch (e) {
       const err = e as ApiError;
       if (err.reason === 'email_not_verified') {

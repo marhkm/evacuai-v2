@@ -59,3 +59,8 @@ it('is not available to students', function () {
     $this->actingAs(User::forceCreate(['name' => 'S', 'email' => 's@example.test', 'email_verified_at' => now()]), 'admin');
     $this->get(QrStickers::getUrl())->assertForbidden();
 });
+
+it('labels stickers for reports and routes', function () {
+    $this->actingAs(User::forceCreate(['name' => 'A', 'email' => 'a@example.test', 'role' => Role::SafetyOfficer, 'email_verified_at' => now()]), 'admin');
+    Livewire::test(QrStickers::class)->assertSee('Scan to report a hazard or find your way out');
+});
