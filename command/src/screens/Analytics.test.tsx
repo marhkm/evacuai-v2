@@ -35,3 +35,26 @@ test('admins also get the activity log download', async () => {
   renderApp('/analytics');
   expect(await screen.findByRole('link', { name: 'Activity log (CSV)' })).toBeTruthy();
 });
+
+const overview: FetchTable = { 'GET /api/officer/analytics': [200, {
+  alert: null, alerts: [{ id: 7, label: 'Drill · Earthquake', active: false }], summary: null, timeline: [], incidents: [],
+  history: [{ id: 7, label: 'Drill · Earthquake', issued_at: '2026-12-03T08:00:00+08:00', drill: true, check_in_rate: 75, sos: 1, sos_response_seconds: 40, median_minutes: 5 }],
+}] };
+
+test('shows recent activity under the charts', async () => {
+  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity': [200, { activity: [
+    { id: 2, type: 'sos_sent', label: 'SOS sent', who: 'Juan Cruz', at: '2026-12-03T08:05:00+08:00', sos_id: 3 },
+    { id: 1, type: 'checked_in', label: 'Checked in: safe', who: 'Mia Reyes', at: '2026-12-03T08:01:00+08:00' },
+  ] }] });
+  renderApp('/analytics');
+  expect(await screen.findByRole('heading', { name: 'Recent activity' })).toBeTruthy();
+  expect(await screen.findByText('Checked in: safe')).toBeTruthy();
+  expect(screen.getByText(/Mia Reyes/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /SOS sent/ }).getAttribute('href')).toBe('/sos/3/ticket');
+});
+
+test('says No activity yet when the log is empty', async () => {
+  mockFetch({ ...base, ...overview, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }], 'GET /api/officer/activity': [200, { activity: [] }] });
+  renderApp('/analytics');
+  expect(await screen.findByText('No activity yet')).toBeTruthy();
+});

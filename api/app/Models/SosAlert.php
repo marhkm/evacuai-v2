@@ -97,6 +97,7 @@ class SosAlert extends Model
     public function addMessage(User $sender, string $body): SosMessage
     {
         $message = $this->messages()->create(['sender_id' => $sender->id, 'body' => trim($body)]);
+        Activity::log('sos_message', ['sos_id' => $this->id, 'role' => $sender->id === $this->user_id ? 'requester' : 'officer'], $sender->id);
         if ($sender->id !== $this->user_id) {
             SendSosReplyPush::dispatch($this, $message->body);
             Unseen::markSos($sender, $this);

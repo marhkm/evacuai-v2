@@ -126,6 +126,26 @@ const mean = (xs: (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
+type Activity = { id: number; type: string; label: string; who: string; at: string; sos_id?: number; report_id?: number };
+
+/** The latest tracking events (SOS, messages, check-ins, reports). Names only, never emails or IPs. */
+function RecentActivity() {
+  const q = useQuery({ queryKey: ['activity'], queryFn: () => api<{ activity: Activity[] }>('/api/officer/activity') });
+  const rows = q.data?.activity;
+  return (
+    <section className="card stack" aria-labelledby="activity-h">
+      <h2 id="activity-h">Recent activity</h2>
+      {rows?.length === 0 && <p className="muted">No activity yet</p>}
+      {rows?.map(a => {
+        const body = <><strong>{a.label}</strong><span className="muted">{a.who} · {new Date(a.at).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' })}</span></>;
+        return a.sos_id
+          ? <Link key={a.id} to={`/sos/${a.sos_id}/ticket`} className="feed-item">{body}</Link>
+          : <div key={a.id} className="feed-item">{body}</div>;
+      })}
+    </section>
+  );
+}
+
 /** Reports: every alert and drill in a period (all time by default) with charts, each alert's full report, and downloads. */
 export function Analytics({ period }: { period: Period }) {
   const me = useMe();
@@ -167,6 +187,7 @@ export function Analytics({ period }: { period: Period }) {
                 <h3>Average SOS response</h3>
                 <Bars rows={h.map(x => ({ label: x.label, value: x.sos_response_seconds }))} unit={secs} />
               </section>
+              <RecentActivity />
               <section className="card stack" aria-labelledby="all-h">
                 <h2 id="all-h">All reports ({h.length})</h2>
                 <table>

@@ -10,6 +10,7 @@ use App\Models\Alert;
 use App\Models\SosAlert;
 use App\Models\User;
 use App\Support\Activity;
+use App\Support\ActivityLabels;
 use App\Support\CampusStats;
 use App\Support\Places;
 use App\Support\Unseen;
@@ -98,9 +99,6 @@ class SosController extends Controller
         return $this->sos($sos, $request);
     }
 
-    private const EVENTS = ['sos_sent' => 'SOS sent', 'sos_acknowledged' => 'Acknowledged', 'sos_taken_over' => 'Took over the case',
-        'sos_resolved' => 'Resolved', 'sos_cancelled' => 'Cancelled by the requester'];
-
     /**
      * The incident ticket: every detail of one SOS, its chat, and a history of who did what and when (the audit log,
      * which already records each status change with the acting user, merged with the chat).
@@ -111,12 +109,12 @@ class SosController extends Controller
         $alert = $sos->alert_id ? Alert::find($sos->alert_id) : null;
         $messages = $sos->messages()->with('sender:id,name')->get();
         // ->> compares as text on Postgres, hence the string id
-        $logs = ActivityLog::with('user:id,name')->where('details->sos_id', (string) $sos->id)->orderBy('id')->get();
+        $logs = ActivityLog::with('user:id,name')->where('details->sos_id', (string) $sos->id)->where('activity_type', '!=', 'sos_message')->orderBy('id')->get();
         $names = User::whereIn('id', $logs->pluck('details.from')->filter())->pluck('name', 'id');
 
         $history = $logs->map(fn (ActivityLog $l) => [
             'at' => $l->created_at->toIso8601String(),
-            'action' => (self::EVENTS[$l->activity_type] ?? ucfirst(str_replace('_', ' ', $l->activity_type)))
+            'action' => ActivityLabels::for($l->activity_type, [])
                 .(($from = $l->details['from'] ?? null) ? ' from '.($names[$from] ?? 'another officer') : ''),
             'by' => $l->user?->name ?? 'System',
             'kind' => 'status',

@@ -77,6 +77,7 @@ Route::prefix('officer')->middleware(['auth:sanctum', 'officer'])->group(functio
     Route::get('alerts/{alert}/report.csv', [Officer\AlertController::class, 'report']);
     Route::get('alerts/{alert}/sos-incidents.csv', [Officer\AnalyticsController::class, 'incidents']);
     Route::get('analytics', [Officer\AnalyticsController::class, 'show']);
+    Route::get('activity', [Officer\AnalyticsController::class, 'recent']);
     Route::get('activity.csv', [Officer\AnalyticsController::class, 'activity']);
     Route::get('evaluations', [EvaluationController::class, 'results']);
     Route::get('evaluations.csv', [EvaluationController::class, 'csv']);

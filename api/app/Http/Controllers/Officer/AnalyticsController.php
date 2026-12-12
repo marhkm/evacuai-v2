@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Officer;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Alert;
+use App\Models\ActivityLog;
+use App\Support\ActivityLabels;
 use App\Support\CampusStats;
 use App\Support\DrillReport;
 use App\Support\DrillStats;
@@ -88,5 +90,25 @@ class AnalyticsController extends Controller
         })();
 
         return DrillReport::download('activity-log-'.now($tz)->format('Y-m-d').'.csv', $rows);
+    }
+
+    /** The latest tracking events, newest first. Names only: never emails, IP addresses or message text. */
+    public function recent(Request $request): JsonResponse
+    {
+        $limit = min(100, max(1, (int) $request->query('limit', 50)));
+        $logs = ActivityLog::with('user:id,name')->whereIn('activity_type', [
+            'sos_sent', 'sos_acknowledged', 'sos_taken_over', 'sos_message', 'sos_cancelled', 'sos_resolved',
+            'checked_in', 'report_submitted', 'reports_auto_verified', 'alert_issued',
+        ])->orderByDesc('id')->limit($limit)->get();
+
+        return response()->json(['activity' => $logs->map(fn (ActivityLog $l) => array_filter([
+            'id' => $l->id,
+            'type' => $l->activity_type,
+            'label' => ActivityLabels::for($l->activity_type, $l->details ?? []),
+            'who' => $l->user?->name ?? 'System',
+            'at' => $l->created_at->toIso8601String(),
+            'sos_id' => $l->details['sos_id'] ?? null,
+            'report_id' => $l->details['report_id'] ?? null,
+        ], fn ($v) => $v !== null))->all()]);
     }
 }
