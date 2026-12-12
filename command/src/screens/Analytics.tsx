@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { api } from '../api';
 import { useMe } from '../auth';
 import { query, type Period } from '../period';
-import { Evaluations } from './Evaluations';
 import type { AlertOption } from './Safety';
 
 type Summary = {
@@ -143,7 +142,6 @@ export function Analytics({ period }: { period: Period }) {
       <section className="row no-print" aria-label="Download reports">
         {id && <a className="button" href={`/api/officer/alerts/${id}/report.csv`} download>Evacuation report (CSV)</a>}
         {id && <a className="button" href={`/api/officer/alerts/${id}/sos-incidents.csv`} download>SOS incident report (CSV)</a>}
-        <a className="button" href="/api/officer/evaluations.csv" download>Evaluation results (CSV)</a>
         {me.data?.role === 'admin' && <a className="button" href="/api/officer/activity.csv" download>Activity log (CSV)</a>}
         <button onClick={() => window.print()}>Print / Save as PDF</button>
       </section>
@@ -244,7 +242,6 @@ export function Analytics({ period }: { period: Period }) {
           </section>
         </>
       )}
-      <Evaluations />
     </div>
   );
 }

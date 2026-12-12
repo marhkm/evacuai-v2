@@ -8,10 +8,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 const base: FetchTable = {
   'GET /api/officer/overview': [200, { stats: { open_sos: 0 }, active_alert: null }],
-  'GET /api/officer/evaluations': [200, { results: [
-    { kind: 'acceptance', title: 'Acceptance testing', scale: ['Poor', 'Fair', 'Good', 'Very Good', 'Excellent'], respondents: 2, grand_mean: 4.5, grand_interpretation: 'Excellent',
-      rows: [{ group: 'Acceptance', key: 'overall', text: 'Overall: acceptable', n: 2, mean: 4.5, interpretation: 'Excellent' }], comments: ['Easy to use'] },
-  ] }],
   'GET /api/officer/analytics': [200, {
     alert: { id: 7, label: 'Drill · Earthquake' }, alerts: [{ id: 7, label: 'Drill · Earthquake', active: false }],
     summary: { monitored: 4, safe: 2, sos: 1, unknown: 1, check_in_rate: 75, median_minutes: 5, slowest_minutes: 7, sos_requests: 1, sos_response_seconds: 40 },
@@ -22,7 +18,7 @@ const base: FetchTable = {
   }],
 };
 
-test('shows the evacuation summary, SOS incidents, evaluation results and the downloads', async () => {
+test('shows the evacuation summary, SOS incidents and the downloads', async () => {
   mockFetch({ ...base, 'GET /api/officer/me': [200, { id: 1, name: 'Olive Officer', role: 'safety_officer' }] });
   renderApp('/analytics');
   expect(await screen.findByText('Monitored')).toBeTruthy();
@@ -30,7 +26,8 @@ test('shows the evacuation summary, SOS incidents, evaluation results and the do
   expect(screen.getByText('Annex 1 · Room 201')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'SOS incident report (CSV)' }).getAttribute('href')).toBe('/api/officer/alerts/7/sos-incidents.csv');
   expect(screen.queryByRole('link', { name: 'Activity log (CSV)' })).toBeNull(); // admins only
-  expect(await screen.findByText(/grand mean 4.50 \(Excellent\)/)).toBeTruthy();
+  expect(screen.queryByText(/Alpha testing|Acceptance testing/i)).toBeNull();
+  expect(screen.queryByRole('link', { name: /Evaluation results/ })).toBeNull();
 });
 
 test('admins also get the activity log download', async () => {
