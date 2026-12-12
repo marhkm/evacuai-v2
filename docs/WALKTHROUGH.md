@@ -390,7 +390,7 @@ arrive instantly, the time, and the active alert. The menu on the left opens eac
 **Steps**
 
 1. With a drill active (S7, or run `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill`), open
-   **Safety**.
+   **Safety Monitoring**.
 2. Click the filters **SOS**, **Unknown**, **Safe** and **Everyone**.
 3. Click **Drill report (CSV)** and open the file in Excel or Google Sheets.
 
@@ -592,7 +592,7 @@ Each drill uses both windows (and a phone if you have one). Resolve it at the en
 3. **Command Center → Paths:** block the first stair on that route. Watch the app re-route.
 4. **App:** send an SOS: "Twisted ankle on the stairs". **Command Center → SOS:** acknowledge it, reply, resolve it.
 5. **App:** **Check in safe → I'm safe (not at an assembly point)**.
-6. **Command Center → Safety:** the student is **Safe**; download the **Drill report (CSV)**.
+6. **Command Center → Safety Monitoring:** the student is **Safe**; download the **Drill report (CSV)**.
 7. **Command Center → Alerts:** **Resolve** the drill. **Paths:** set the stair back to **Open**.
 8. **Command Center → Replay:** choose this drill and press **Play**.
 
@@ -634,14 +634,14 @@ Each drill uses both windows (and a phone if you have one). Resolve it at the en
 
 **Steps**
 
-1. Open the Command Center **Live Ops** and **Safety** (in two tabs), and the app as a student.
+1. Open the Command Center **Live Ops** and **Safety Monitoring** (in two tabs), and the app as a student.
 2. Run `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill --keep`.
 3. Answer the SOS that appears (Command Center **SOS**, or the officer's app **SOS inbox**).
 4. Resolve the drill in **Alerts**, then replay it in **Replay**.
 
 **Expected result**
 
-- [ ] Over about 90 seconds, people show up in rooms on Live Ops, move, and check in on **Safety**.
+- [ ] Over about 90 seconds, people show up in rooms on Live Ops, move, and check in on **Safety Monitoring**.
 - [ ] One person needs help and sends an SOS, which you can answer and resolve.
 - [ ] **Replay** shows the whole drill.
 

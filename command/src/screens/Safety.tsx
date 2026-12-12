@@ -38,7 +38,7 @@ export function Safety() {
   return (
     <div className="stack">
       <div className="row">
-        <h1>Safety</h1>
+        <h1>Safety Monitoring</h1>
         <span className="spacer" />
         {b && b.alerts.length > 0 && (
           <label className="inline">Alert

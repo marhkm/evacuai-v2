@@ -17,10 +17,10 @@ type Overview = {
 export const SCREENS = [
   { path: '/', label: 'Live Ops', key: 'l' },
   { path: '/alerts', label: 'Alerts', key: 'a' },
-  { path: '/reports', label: 'Reports & analytics', key: 'r' },
+  { path: '/reports', label: 'Analytics', key: 'r' },
   { path: '/paths', label: 'Paths', key: 'p' },
   { path: '/sos', label: 'SOS', key: 's' },
-  { path: '/safety', label: 'Safety', key: 'y' },
+  { path: '/safety', label: 'Safety Monitoring', key: 'y' },
   { path: '/replay', label: 'Replay', key: 'e' },
   { path: '/feedback', label: 'Feedback', key: 'f' },
 ];

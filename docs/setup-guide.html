@@ -342,7 +342,7 @@ data from the start:</p>
 <li>9 checked in safe, 1 needed help (with a resolved SOS and a short chat) and 2 never checked in.</li>
 <li>Where each person was during the drill, plus three feedback ratings.</li>
 </ul>
-<p>See it in the Command Center: <strong>Safety</strong> (choose the sample drill under <strong>Alert</strong>), <strong>Replay</strong> (choose it and press
+<p>See it in the Command Center: <strong>Safety Monitoring</strong> (choose the sample drill under <strong>Alert</strong>), <strong>Replay</strong> (choose it and press
 <strong>Play</strong>) and <strong>Feedback</strong>.</p>
 <h3 id="72-simulation-commands"><a class="anchor" href="#72-simulation-commands" aria-hidden="true">#</a>7.2 Simulation commands</h3>
 <p>Run these in a terminal in the project folder while the app and the Command Center are open. Each one prints what to
@@ -358,7 +358,7 @@ look at.</p>
 <tbody><tr>
 <td><code>docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill</code></td>
 <td>A drill alert goes out. Over 90 seconds, sample people are seen in their rooms, move to the stairs and check in; one needs help and sends an SOS. The drill is resolved at the end.</td>
-<td>App banner; Command Center <strong>Live Ops</strong>, <strong>Safety</strong>, <strong>SOS</strong></td>
+<td>App banner; Command Center <strong>Live Ops</strong>, <strong>Safety Monitoring</strong>, <strong>SOS</strong></td>
 </tr>
 <tr>
 <td><code>docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reports</code></td>

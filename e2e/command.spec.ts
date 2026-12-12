@@ -47,7 +47,7 @@ test.describe('signed in as an officer', () => {
     } });
     expect(sent.status()).toBe(201);
 
-    const reports = page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: /^Reports/ });
+    const reports = page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: /^Analytics/ });
     await expect(reports.locator('.badge')).toBeVisible({ timeout: 20_000 });
     await reports.click();
     await expect(reports.locator('.badge')).toHaveCount(0, { timeout: 20_000 });

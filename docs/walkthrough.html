@@ -541,7 +541,7 @@ not verify itself again; only the rejected report counts against its student.</l
 <p><strong>Steps</strong></p>
 <ol>
 <li>With a drill active (S7, or run <code>docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill</code>), open
-<strong>Safety</strong>.</li>
+<strong>Safety Monitoring</strong>.</li>
 <li>Click the filters <strong>SOS</strong>, <strong>Unknown</strong>, <strong>Safe</strong> and <strong>Everyone</strong>.</li>
 <li>Click <strong>Drill report (CSV)</strong> and open the file in Excel or Google Sheets.</li>
 </ol>
@@ -720,7 +720,7 @@ the nearest stairs to the field.&quot;, <strong>Broadcast</strong>.</li>
 <li><strong>Command Center → Paths:</strong> block the first stair on that route. Watch the app re-route.</li>
 <li><strong>App:</strong> send an SOS: &quot;Twisted ankle on the stairs&quot;. <strong>Command Center → SOS:</strong> acknowledge it, reply, resolve it.</li>
 <li><strong>App:</strong> <strong>Check in safe → I&#39;m safe (not at an assembly point)</strong>.</li>
-<li><strong>Command Center → Safety:</strong> the student is <strong>Safe</strong>; download the <strong>Drill report (CSV)</strong>.</li>
+<li><strong>Command Center → Safety Monitoring:</strong> the student is <strong>Safe</strong>; download the <strong>Drill report (CSV)</strong>.</li>
 <li><strong>Command Center → Alerts:</strong> <strong>Resolve</strong> the drill. <strong>Paths:</strong> set the stair back to <strong>Open</strong>.</li>
 <li><strong>Command Center → Replay:</strong> choose this drill and press <strong>Play</strong>.</li>
 </ol>
@@ -759,14 +759,14 @@ with the delays in seconds. Record them in <code>docs/quake-latency.md</code>.</
 <h3 id="d3-a-whole-drill-with-simulated-people"><a class="anchor" href="#d3-a-whole-drill-with-simulated-people" aria-hidden="true">#</a>D3. A whole drill with simulated people</h3>
 <p><strong>Steps</strong></p>
 <ol>
-<li>Open the Command Center <strong>Live Ops</strong> and <strong>Safety</strong> (in two tabs), and the app as a student.</li>
+<li>Open the Command Center <strong>Live Ops</strong> and <strong>Safety Monitoring</strong> (in two tabs), and the app as a student.</li>
 <li>Run <code>docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill --keep</code>.</li>
 <li>Answer the SOS that appears (Command Center <strong>SOS</strong>, or the officer&#39;s app <strong>SOS inbox</strong>).</li>
 <li>Resolve the drill in <strong>Alerts</strong>, then replay it in <strong>Replay</strong>.</li>
 </ol>
 <p><strong>Expected result</strong></p>
 <ul>
-<li><input type="checkbox" class="check" aria-label="Done">Over about 90 seconds, people show up in rooms on Live Ops, move, and check in on <strong>Safety</strong>.</li>
+<li><input type="checkbox" class="check" aria-label="Done">Over about 90 seconds, people show up in rooms on Live Ops, move, and check in on <strong>Safety Monitoring</strong>.</li>
 <li><input type="checkbox" class="check" aria-label="Done">One person needs help and sends an SOS, which you can answer and resolve.</li>
 <li><input type="checkbox" class="check" aria-label="Done"><strong>Replay</strong> shows the whole drill.</li>
 </ul>

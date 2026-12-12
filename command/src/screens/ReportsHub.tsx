@@ -13,7 +13,7 @@ export function ReportsHub() {
   return (
     <div className="stack">
       <div className="row">
-        <h1>Reports &amp; analytics</h1>
+        <h1>Analytics</h1>
         <span className="spacer" />
         {picker}
       </div>
