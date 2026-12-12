@@ -153,7 +153,7 @@ safe, amber is a warning or a drill, and blue is information.
 3. Under **What do you see?** write "Smoke coming from the hallway".
 4. Tap **Take photo** and take a picture (a photo is required, and only the camera works: no gallery). Tap
    **Send report**.
-5. In the Command Center window, open **Reports**.
+5. In the Command Center window, open **Analytics**.
 6. Try **Send report** without a photo, and with a photo taken more than 10 minutes ago.
 7. Send one report from the **APK on a phone** (not only the web app).
 8. Report **Fire** with a photo of a plain wall or desk (no fire or smoke).
@@ -170,7 +170,7 @@ safe, amber is a warning or a drill, and blue is information.
 - [ ] A flood report is not sent to the AI (it often misses water); it can name an outdoor area, and floods are
       verified by enough students reporting the same place or by an officer.
 - [ ] From the APK it sends too: no **Cannot reach the server** message (that was a bug in older APKs).
-- [ ] The report appears in the Command Center **Reports** list within seconds, with **View photo**.
+- [ ] The report appears in the Command Center **Analytics** list within seconds, with **View photo**.
 - [ ] The report shows what the checks found: an **AI** chip (**looks like fire**, **doesn't look like fire**,
       **unclear**, or **not available** when the server's AI is off), and **Location matches**, **Reporter was
       elsewhere (…)** or **Location unknown**.
@@ -220,9 +220,9 @@ safe, amber is a warning or a drill, and blue is information.
    drill. Leave the building by the nearest stairs." and click **Broadcast**.
 2. Watch the app's home screen.
 3. In the app, tap **EVACUATE NOW**, then go back and tap **Check in safe**. Under **I'm safe at a safe zone**, tap
-   **Open Ground 2 · Basic Ed · …** (or **Scan safe zone QR**, or **I'm safe (not at a safe zone)**).
+   **Open Ground 2 · Basic Ed · …** (or **Scan safe zone QR sticker**, or **I'm safe (not at a safe zone)**).
 4. Tap **Open Ground 2 · Basic Ed · …** again.
-5. Tap **Scan safe zone QR**, then **Close scanner**. Open it again and tap **Close** on the camera. Open it once more
+5. Tap **Scan safe zone QR sticker**, then **Close scanner**. Open it again and tap **Close** on the camera. Open it once more
    and go back to the home screen.
 6. Tap **Alerts** on the home screen.
 
@@ -361,8 +361,8 @@ arrive instantly, the time, and the active alert. The menu on the left opens eac
    docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reports
    ```
 
-2. Watch the app and the Command Center **Reports** and **Alerts** pages.
-3. In **Reports**, click **Summarize** on one report.
+2. Watch the app and the Command Center **Analytics** and **Alerts** pages.
+3. In **Analytics**, click **Summarize** on one report.
 4. Click **Verify** on one report, **Dismiss** on another and **Reject as false** on a third (it asks first). In
    **Alerts**, click **Confirm** (or **Retract**) on the new alert.
 
@@ -532,7 +532,7 @@ QR stickers. Emergencies are handled in the Command Center (there is a **Command
 **Steps**
 
 1. Open **QR stickers**, choose a building, and print (or **Save as PDF**).
-2. Optional, on a phone: scan one sticker in the app (**Evacuation route → Scan QR sticker instead**).
+2. Optional, on a phone: scan one sticker in the app (**Evacuation route → Scan QR sticker**).
 
 **Expected result**
 

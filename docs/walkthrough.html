@@ -323,7 +323,7 @@ room shapes only, no poster drawing yet), and a route from any of its rooms lead
 <li>Under <strong>What do you see?</strong> write &quot;Smoke coming from the hallway&quot;.</li>
 <li>Tap <strong>Take photo</strong> and take a picture (a photo is required, and only the camera works: no gallery). Tap
 <strong>Send report</strong>.</li>
-<li>In the Command Center window, open <strong>Reports</strong>.</li>
+<li>In the Command Center window, open <strong>Analytics</strong>.</li>
 <li>Try <strong>Send report</strong> without a photo, and with a photo taken more than 10 minutes ago.</li>
 <li>Send one report from the <strong>APK on a phone</strong> (not only the web app).</li>
 <li>Report <strong>Fire</strong> with a photo of a plain wall or desk (no fire or smoke).</li>
@@ -340,7 +340,7 @@ it in <strong>Alerts</strong>).</li>
 <li><input type="checkbox" class="check" aria-label="Done">A flood report is not sent to the AI (it often misses water); it can name an outdoor area, and floods are
 verified by enough students reporting the same place or by an officer.</li>
 <li><input type="checkbox" class="check" aria-label="Done">From the APK it sends too: no <strong>Cannot reach the server</strong> message (that was a bug in older APKs).</li>
-<li><input type="checkbox" class="check" aria-label="Done">The report appears in the Command Center <strong>Reports</strong> list within seconds, with <strong>View photo</strong>.</li>
+<li><input type="checkbox" class="check" aria-label="Done">The report appears in the Command Center <strong>Analytics</strong> list within seconds, with <strong>View photo</strong>.</li>
 <li><input type="checkbox" class="check" aria-label="Done">The report shows what the checks found: an <strong>AI</strong> chip (<strong>looks like fire</strong>, <strong>doesn&#39;t look like fire</strong>,
 <strong>unclear</strong>, or <strong>not available</strong> when the server&#39;s AI is off), and <strong>Location matches</strong>, <strong>Reporter was
 elsewhere (…)</strong> or <strong>Location unknown</strong>.</li>
@@ -387,9 +387,9 @@ student is a new case.</li>
 drill. Leave the building by the nearest stairs.&quot; and click <strong>Broadcast</strong>.</li>
 <li>Watch the app&#39;s home screen.</li>
 <li>In the app, tap <strong>EVACUATE NOW</strong>, then go back and tap <strong>Check in safe</strong>. Under <strong>I&#39;m safe at a safe zone</strong>, tap
-<strong>Open Ground 2 · Basic Ed · …</strong> (or <strong>Scan safe zone QR</strong>, or <strong>I&#39;m safe (not at a safe zone)</strong>).</li>
+<strong>Open Ground 2 · Basic Ed · …</strong> (or <strong>Scan safe zone QR sticker</strong>, or <strong>I&#39;m safe (not at a safe zone)</strong>).</li>
 <li>Tap <strong>Open Ground 2 · Basic Ed · …</strong> again.</li>
-<li>Tap <strong>Scan safe zone QR</strong>, then <strong>Close scanner</strong>. Open it again and tap <strong>Close</strong> on the camera. Open it once more
+<li>Tap <strong>Scan safe zone QR sticker</strong>, then <strong>Close scanner</strong>. Open it again and tap <strong>Close</strong> on the camera. Open it once more
 and go back to the home screen.</li>
 <li>Tap <strong>Alerts</strong> on the home screen.</li>
 </ol>
@@ -511,9 +511,9 @@ staircase and exit. <strong>Open</strong> brings it back.</li>
 <li><p>In a terminal in the project folder, run:</p>
 <div class="code"><pre><code data-lang="bash">docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reports</code></pre><button type="button" class="copy" aria-label="Copy">Copy</button></div>
 </li>
-<li><p>Watch the app and the Command Center <strong>Reports</strong> and <strong>Alerts</strong> pages.</p>
+<li><p>Watch the app and the Command Center <strong>Analytics</strong> and <strong>Alerts</strong> pages.</p>
 </li>
-<li><p>In <strong>Reports</strong>, click <strong>Summarize</strong> on one report.</p>
+<li><p>In <strong>Analytics</strong>, click <strong>Summarize</strong> on one report.</p>
 </li>
 <li><p>Click <strong>Verify</strong> on one report, <strong>Dismiss</strong> on another and <strong>Reject as false</strong> on a third (it asks first). In
 <strong>Alerts</strong>, click <strong>Confirm</strong> (or <strong>Retract</strong>) on the new alert.</p>
@@ -666,7 +666,7 @@ them, and paste one corner per line (4 lines for a rectangle). Click <strong>Sav
 <p><strong>Steps</strong></p>
 <ol>
 <li>Open <strong>QR stickers</strong>, choose a building, and print (or <strong>Save as PDF</strong>).</li>
-<li>Optional, on a phone: scan one sticker in the app (<strong>Evacuation route → Scan QR sticker instead</strong>).</li>
+<li>Optional, on a phone: scan one sticker in the app (<strong>Evacuation route → Scan QR sticker</strong>).</li>
 </ol>
 <p><strong>Expected result</strong></p>
 <ul>

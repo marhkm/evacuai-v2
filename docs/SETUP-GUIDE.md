@@ -200,7 +200,7 @@ look at.
 | Command | What happens | Where to look |
 |---|---|---|
 | `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate drill` | A drill alert goes out. Over 90 seconds, sample people are seen in their rooms, move to the stairs and check in; one needs help and sends an SOS. The drill is resolved at the end. | App banner; Command Center **Live Ops**, **Safety Monitoring**, **SOS** |
-| `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reports` | Three sample people report a fire on the same floor. The 3-report rule broadcasts an **UNVERIFIED** alert. | App banner; Command Center **Reports** and **Alerts** (Confirm or Retract) |
+| `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reports` | Three sample people report a fire on the same floor. The 3-report rule broadcasts an **UNVERIFIED** alert. | App banner; Command Center **Analytics** and **Alerts** (Confirm or Retract) |
 | `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate sos` | A sample student sends an SOS from a room. | Command Center **SOS**; app **Responder → SOS inbox** |
 | `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate block` | The first open stair is blocked. | An open evacuation route re-routes; Command Center **Paths** |
 | `docker compose -f docker/compose.yml exec app php artisan evacuai:simulate reopen` | Every blocked or congested path is opened again. | Command Center **Paths** |
