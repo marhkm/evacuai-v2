@@ -32,6 +32,8 @@ button:hover { border-color: var(--evac-muted); }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: var(--evac-danger); border-color: var(--evac-danger); color: #fff; font-weight: 600; }
 :focus-visible { outline: 3px solid var(--evac-info); outline-offset: 2px; }
+:root { color-scheme: dark; }
+input::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .9; cursor: pointer; width: 1.25rem; height: 1.25rem; }
 input, select, textarea {
   width: 100%;
   min-height: 40px;
