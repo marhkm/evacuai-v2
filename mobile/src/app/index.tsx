@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { AlertBanner } from '@/components/AlertBanner';
 import { Button, Message, Screen } from '@/components/ui';
-import { takeAfterSignIn } from '@/lib/afterSignIn';
+import { peekAfterSignIn } from '@/lib/afterSignIn';
 import { useAlerts } from '@/lib/alerts';
 import { getServerUrl } from '@/lib/api';
 import { isOfficer, useAuth } from '@/lib/auth';
@@ -61,7 +61,7 @@ export default function Home() {
   if (state.status === 'signedOut') return <Redirect href="/login" />;
   if (!state.user.consented) return <Redirect href="/consent" />;
   // Every sign-in path (password, social, verify) lands here; a QR sticker opened while signed out resumes now.
-  const resume = takeAfterSignIn();
+  const resume = peekAfterSignIn(); // cleared by the landing screen, not here: this render can run twice
   if (resume) return <Redirect href={resume as '/'} />;
   const officer = isOfficer(state.user);
   if (officer && !student) return <Redirect href="/responder" />; // officers open on their own home

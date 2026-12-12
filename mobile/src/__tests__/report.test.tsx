@@ -2,6 +2,8 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { router } from 'expo-router';
 
+import { peekAfterSignIn, rememberAfterSignIn, takeAfterSignIn } from '@/lib/afterSignIn';
+
 import { loadDemoSnapshot } from './helpers';
 
 const mockMem = new Map<string, string>();
@@ -105,4 +107,12 @@ test('a map that cannot load says so instead of blaming the sticker', async () =
   await renderRouter('./src/app', { initialUrl: '/q/R201STKR' });
   expect(await screen.findByText(/couldn't load the campus map/i)).toBeTruthy();
   expect(screen.queryByText(/sticker not recognised/i)).toBeNull();
+});
+
+test('the sign-in target survives being read twice before it is used', () => {
+  rememberAfterSignIn('/q/X');
+  expect(peekAfterSignIn()).toBe('/q/X');
+  expect(peekAfterSignIn()).toBe('/q/X'); // a second render of Home must still see it
+  expect(takeAfterSignIn()).toBe('/q/X');
+  expect(peekAfterSignIn()).toBeNull();
 });
