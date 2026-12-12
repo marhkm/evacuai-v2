@@ -60,7 +60,7 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
             <Button label={mode === 'pick' ? (open ? 'Cancel' : 'Cancel room pick') : 'Pick my room'} variant={mode === 'pick' ? 'secondary' : 'primary'}
               onPress={() => { if (mode === 'pick' && open) onCancel?.(); setMode(m => (m === 'pick' ? 'none' : 'pick')); }} />
           ) : null}
-          {mode !== 'pick' ? <Link label={mode === 'scan' ? 'Close scanner' : scanLabel} onPress={toggleScan} /> : null}
+          {mode !== 'pick' || open ? <Link label={mode === 'scan' ? 'Close scanner' : scanLabel} onPress={toggleScan} /> : null}
         </>
       ) : (
         <Button label={mode === 'scan' ? 'Close scanner' : scanLabel} variant="secondary" onPress={toggleScan} />

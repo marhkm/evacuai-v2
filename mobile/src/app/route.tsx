@@ -21,6 +21,11 @@ const HAZARD_CHOICES: { key: Hazard; label: string }[] = [
   { key: 'earthquake', label: 'Earthquake' }, { key: 'fire', label: 'Fire' }, { key: 'flood', label: 'Flood' },
 ];
 // Alert types the router has no special rules for are routed like an earthquake (leave via stairs to an exit).
+// A component, not a call in render: the React Compiler rejects the memoized route below when a Date is formatted inline.
+function SourceLabel({ source, at }: { source: Estimate['source']; at: number }) {
+  const time = new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return { qr: `scanned sticker at ${time}`, manual: `you picked it at ${time}`, schedule: 'from your class schedule', barometer: 'floor change detected', gps: 'GPS' }[source];
+}
 
 export default function RouteScreen() {
   const styles = useStyles();
@@ -106,8 +111,6 @@ export default function RouteScreen() {
     setEstimate(updateWhereabouts(obs, token, alertActive));
   }
 
-  const time = live ? new Date(live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  const sourceText = live && { qr: `scanned sticker at ${time}`, manual: `you picked it at ${time}`, schedule: 'from your class schedule', barometer: 'floor change detected', gps: 'GPS' }[live.source];
 
   return (
     <Screen title="Evacuation route">
@@ -126,7 +129,7 @@ export default function RouteScreen() {
       {live && originNode ? (
         <>
         <Text style={styles.where}>
-          Starting from {snapshot?.rooms.find(r => r.id === originNode.room_id)?.name ?? originNode.name ?? originNode.id.split('/').pop()} ({sourceText})
+          Starting from {snapshot?.rooms.find(r => r.id === originNode.room_id)?.name ?? originNode.name ?? originNode.id.split('/').pop()} (<SourceLabel source={live.source} at={live.at} />)
           {live.source === 'schedule' || live.source === 'barometer' ? '. Not there? Pick your room below.' : ''}
         </Text>
         {!changing ? <Button label="Change" variant="secondary" onPress={() => setChanging(true)} /> : null}

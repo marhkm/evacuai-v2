@@ -73,6 +73,15 @@ test('an unknown sticker code opens the empty form with a message', async () => 
   expect(selected('Fire')).toBe(false);
 });
 
+test('the unknown-sticker notice clears after a successful scan in the form', async () => {
+  signIn();
+  await renderRouter('./src/app', { initialUrl: '/q/ZZZZ' });
+  expect(await screen.findByText(/sticker not recognised/i)).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Scan QR sticker' }));
+  await waitFor(() => expect(selected('R201')).toBe(true));
+  expect(screen.queryByText(/sticker not recognised/i)).toBeNull();
+});
+
 test('signed out, the sticker link signs in first and then opens the report', async () => {
   await renderRouter('./src/app', { initialUrl: '/q/R201STKR' });
   expect(await screen.findByRole('header', { name: 'Sign in' })).toBeTruthy();

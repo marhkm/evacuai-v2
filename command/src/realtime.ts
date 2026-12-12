@@ -10,7 +10,7 @@ const TABLE: [channel: string, event: string, keys: string[][], isPrivate: boole
   ['officers', '.report.submitted', [['reports'], ['live'], ['overview'], ['activity']], true],
   ['officers', '.feedback.submitted', [['feedback'], ['overview']], true],
   ['officers', '.checkin.updated', [['safety'], ['live'], ['analytics'], ['activity']], true],
-  ['alerts', '.alert.updated', [['alerts'], ['overview'], ['live'], ['safety']], false], // the active alert changed
+  ['alerts', '.alert.updated', [['alerts'], ['overview'], ['live'], ['safety'], ['activity']], false], // the active alert changed
   ['campus', '.campus.updated', [['paths'], ['live']], false],
 ];
 

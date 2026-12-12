@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Officer;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
-use App\Models\Alert;
 use App\Models\ActivityLog;
+use App\Models\Alert;
 use App\Support\ActivityLabels;
 use App\Support\CampusStats;
 use App\Support\DrillReport;

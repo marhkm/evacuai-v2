@@ -116,6 +116,18 @@ test('a QR scan sets an exact starting point', async () => {
   expect(screen.getByText(/scanned/i)).toBeTruthy();
 });
 
+test('after Change the user can still scan a QR sticker', async () => {
+  alerts = [activeAlert('earthquake')];
+  await open();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Pick my room' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Second' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'R201' }));
+  expect(await screen.findByText(/Starting from R201/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+  await fireEvent.press(await screen.findByRole('link', { name: 'Scan QR sticker' }));
+  expect(await screen.findByText(/Starting from S2/)).toBeTruthy();
+});
+
 test('re-routes live when an officer blocks a path, and says so when there is no way out', async () => {
   alerts = [activeAlert('earthquake')];
   await open();
