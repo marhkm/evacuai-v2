@@ -126,7 +126,8 @@ export default function CheckInScreen() {
           send('list', z.node_id);
         }} />
       ))}
-      <LocationChooser snapshot={snapshot} scanLabel="Scan safe zone QR" onNode={n => {
+      <LocationChooser snapshot={snapshot} scanLabel="Scan safe zone QR sticker"
+        hint="The sticker is on the safe zone sign. Scanning it marks you safe there." onNode={n => {
         if (n.type !== 'assembly_point') return setError('That sticker is not at a safe zone. Look for the safe zone sign.');
         updateWhereabouts({ source: 'qr', nodeId: n.id, building: n.building, floor: n.level }, token, true);
         send('qr', n.id);

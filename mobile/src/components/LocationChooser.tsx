@@ -5,18 +5,19 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Chips, Section } from '@/components/Chips';
-import { Button, Link, Message } from '@/components/ui';
+import { Body, Button, Link, Message } from '@/components/ui';
 import { nodeForQr, parseQr } from '@/lib/estimator';
 
 /**
  * "Pick my room" (building → floor → room) as the main action, with scanning a QR sticker as an optional extra:
  * nobody should have to aim a camera in an emergency. Without onRoom (check-in) the scan is the main action.
  */
-export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR sticker' }: {
+export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR sticker', hint = 'Find the EvacuAI QR sticker by the door of your room. Scanning it shares your exact location.' }: {
   snapshot: CampusSnapshot | null;
   onNode: (node: CampusNode) => void;
   onRoom?: (roomId: string) => void;
   scanLabel?: string;
+  hint?: string;
 }) {
   const [mode, setMode] = useState<'none' | 'pick' | 'scan'>('none');
   const [pick, setPick] = useState<{ building?: string; level?: number }>({});
@@ -55,11 +56,12 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
             <Button label={mode === 'pick' ? 'Cancel room pick' : 'Pick my room'} variant={mode === 'pick' ? 'secondary' : 'primary'}
               onPress={() => setMode(m => (m === 'pick' ? 'none' : 'pick'))} />
           ) : null}
-          {mode !== 'pick' ? <Link label={mode === 'scan' ? 'Close scanner' : `${scanLabel} instead`} onPress={toggleScan} /> : null}
+          {mode !== 'pick' ? <Link label={mode === 'scan' ? 'Close scanner' : scanLabel} onPress={toggleScan} /> : null}
         </>
       ) : (
         <Button label={mode === 'scan' ? 'Close scanner' : scanLabel} variant="secondary" onPress={toggleScan} />
       )}
+      {mode === 'none' ? <Body muted style={styles.hint}>{hint}</Body> : null}
       <Message text={error} />
 
       {mode === 'scan' ? (
@@ -96,5 +98,6 @@ export function LocationChooser({ snapshot, onNode, onRoom, scanLabel = 'Scan QR
 
 const styles = StyleSheet.create({
   camera: { height: 280, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' },
+  hint: { fontSize: 14, lineHeight: 20 },
   close: { position: 'absolute', right: 8, bottom: 8 },
 });

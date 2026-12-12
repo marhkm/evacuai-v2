@@ -126,7 +126,7 @@ export default function RouteScreen() {
           {live.source === 'schedule' || live.source === 'barometer' ? '. Not there? Pick your room below.' : ''}
         </Text>
       ) : (
-        <Text style={styles.where}>Where are you? Pick your room (or scan the sticker by the door).</Text>
+        <Text style={styles.where}>Where are you? Pick your room, or scan the QR sticker in your room to share your exact location.</Text>
       )}
 
       <LocationChooser snapshot={snapshot}

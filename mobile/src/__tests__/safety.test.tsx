@@ -170,7 +170,7 @@ test('scanning the assembly point checks the user in safe and reports their loca
   alerts = [alert];
   checkIn = { alert_id: 7, status: null, place: null, checked_in_at: null };
   await renderRouter('./src/app', { initialUrl: '/checkin' });
-  await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' }));
   expect(await screen.findByText('You checked in safe at Demo Building · Ground · AP.')).toBeTruthy();
   expect(posts.find(p => p.path === '/api/check-in')!.body).toEqual({ node_id: 'DEMO/1/AP', source: 'qr' });
   expect(posts.find(p => p.path === '/api/location')!.body).toMatchObject({ source: 'qr', node_id: 'DEMO/1/AP' });
@@ -181,7 +181,7 @@ test('a sticker that is not a safe zone is rejected, and "I need help" is gone (
   checkIn = { alert_id: 7, status: null, place: null, checked_in_at: null };
   mockQr = 'evacuai://q/S2STICKR';
   await renderRouter('./src/app', { initialUrl: '/checkin' });
-  await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' }));
   expect(await screen.findByText(/That sticker is not at a safe zone/)).toBeTruthy();
   expect(posts.some(p => p.path === '/api/check-in')).toBe(false);
   expect(screen.queryByRole('button', { name: 'I need help' })).toBeNull();
@@ -310,7 +310,7 @@ describe('SOS location', () => {
     await renderRouter('./src/app', { initialUrl: '/sos' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Send SOS' }));
     expect(posts.find(p => p.path === '/api/sos')!.body).toMatchObject({ node_id: null, room_id: null });
-    expect(await screen.findByText('Location unknown. Pick your room or scan a sticker so officers can find you.')).toBeTruthy();
+    expect(await screen.findByText('Where are you? Pick your room, or scan the QR sticker in your room to share your exact location.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pick my room' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Second' }));
     await fireEvent.press(screen.getByRole('button', { name: 'R201' }));
@@ -387,26 +387,26 @@ describe('QR scanner closes', () => {
 
   test('the scan button toggles the camera', async () => {
     await renderRouter('./src/app', { initialUrl: '/checkin' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' }));
     expect(screen.getByTestId('camera')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Close scanner' }));
     expect(screen.queryByTestId('camera')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Scan safe zone QR' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Scan safe zone QR sticker' })).toBeTruthy();
   });
 
   test('Close over the camera closes it', async () => {
     await renderRouter('./src/app', { initialUrl: '/checkin' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByTestId('camera')).toBeNull();
   });
 
   test('leaving the screen closes the camera', async () => {
     await renderRouter('./src/app', { initialUrl: '/checkin' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' }));
     await act(async () => router.push('/alerts'));
     await act(async () => router.back());
-    expect(await screen.findByRole('button', { name: 'Scan safe zone QR' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Scan safe zone QR sticker' })).toBeTruthy();
     expect(screen.queryByTestId('camera')).toBeNull();
   });
 });

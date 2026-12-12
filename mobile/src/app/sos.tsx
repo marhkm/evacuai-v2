@@ -114,7 +114,7 @@ export default function SosScreen() {
           <Text style={styles.meta}>{sos.place ? `Your location: ${sos.place}` : 'Location not shared yet.'}</Text>
         </View>
         {sos.place && (sos.location_source === 'gps' || (sos.location_source === 'estimate' && !sos.room_id && !sos.node_id)) && !changing ? (
-          <Message kind="info" text={`Officers know your building${sos.location_source === 'gps' ? ' from GPS' : ' (approximate)'}: ${sos.place}. Pick your room or scan a sticker so they find you faster.`} />
+          <Message kind="info" text={`Officers know your building${sos.location_source === 'gps' ? ' from GPS' : ' (approximate)'}: ${sos.place}. Pick your room, or scan the QR sticker in your room to share your exact location.`} />
         ) : null}
         {sos.place && (sos.location_source === 'gps' || (sos.location_source === 'estimate' && !sos.room_id && !sos.node_id)) && !changing ? chooser(sos.id) : null}
         {sos.place && (sos.room_id || sos.node_id) && (sos.location_source === 'schedule' || sos.location_source === 'estimate') && !changing ? (
@@ -126,7 +126,7 @@ export default function SosScreen() {
             <Button label="No, change" variant="secondary" onPress={() => setChanging(true)} />
           </View>
         ) : null}
-        {!sos.place ? <Message text="Location unknown. Pick your room or scan a sticker so officers can find you." /> : null}
+        {!sos.place ? <Message text="Where are you? Pick your room, or scan the QR sticker in your room to share your exact location." /> : null}
         {!sos.place || changing ? chooser(sos.id) : null}
         <Text style={styles.heading}>Chat with safety officers</Text>
         {sos.messages.length === 0 ? <Text style={styles.meta}>No messages yet.</Text> : null}
