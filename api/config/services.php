@@ -67,7 +67,7 @@ return [
         'groq' => [
             'url' => 'https://api.groq.com/openai/v1/chat/completions',
             'key' => env('GROQ_API_KEY'),
-            'model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.6-27b'), // Llama 4 Scout was shut down on Groq (2026-07-17)
+            'model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'), // qwen3.6-27b is gone from Groq (404 by 2026-12-12)
         ],
     ],
 

@@ -461,7 +461,7 @@ describe('cloud photo check first: Gemini, then Groq, then the local model (roun
 
         expect(ReportPhotoCheck::askBytes('fire', 'x', 20))->toBe(['no_match', 'REJECTED - an empty classroom.']);
         expect(ReportPhotoCheck::askBytes('fire', 'x', 20)[0])->toBe('unclear'); // Gemini and Groq both down: local
-        Http::assertSent(fn ($req) => str_contains($req->url(), 'api.groq.com') && $req['model'] === 'qwen/qwen3.6-27b');
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'api.groq.com') && $req['model'] === 'qwen/qwen3.8-27b');
     });
 
     it('asks for a clearer photo when it is too poor to judge, unless sent anyway', function () use ($chat) {
